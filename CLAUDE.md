@@ -1,0 +1,26 @@
+# Kiste: Anleitung für Claude
+
+PWA ohne Build-Schritt: welche Lego-Sets da sind, ein Tipp auf die Kachel öffnet die Bauanleitung bei Lego.
+Hauptgerät ist ein iPad im Querformat. Ausgeliefert über GitHub Pages von `main`.
+
+## Regeln
+- Das Repo ist öffentlich. Keine Namen, Notizen oder Sicherungsdateien hineinlegen. In `links.json` stehen nur Setnummern, Namen und Adressen.
+- Nie Anleitungs-PDFs ins Repo oder in den Zwischenspeicher legen, nur verlinken (Lego Fair Play).
+- App-Texte auf Deutsch, direkt, ohne Floskeln, Gedankenstriche und Ausrufezeichen.
+- Daten liegen in `localStorage` unter `kiste_v1`. Schlüssel nicht umbenennen, bei Formatänderungen `putzen()` erweitern.
+- Bei jeder Auslieferung, auch nur für `links.json`, die Version in `app.js` und `sw.js` gleich hochzählen. Die App lädt nie von allein neu.
+
+## Export aus der App einspielen
+Die App kopiert einen Block, der mit `KISTE-NUMMERN v1` beginnt. In eine Datei außerhalb des Repos legen, dann
+`python3 werkzeug/links.py block.txt`. Das holt deutsche Namen und PDF-Adressen von lego.com (muss in der Umgebung erlaubt sein).
+Nummern ohne Treffer dem Nutzer nennen, nichts raten.
+
+## Neue Sets in der Suche
+`python3 werkzeug/setliste.py` baut `sets.json` aus den Listen von Rebrickable neu.
+
+## Testen
+`python3 -m http.server 8765` im Repo-Ordner, dann `node tests/smoke.js`. Optional ein Ordner für Bildschirmfotos als Argument.
+
+## Technisches
+- lego.com und der PDF-Server erlauben weder CORS noch iframes. PDFs lassen sich also nur als Link öffnen.
+- Idee für später: Aufbewahrungsort, falls es mehr als eine Kiste wird.

@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""Holt zu Setnummern den deutschen Namen und die PDF-Adressen von lego.com und trägt sie in links.json ein.
+
+Aufruf: python3 werkzeug/links.py block.txt      (Export aus der App, beginnt mit KISTE-NUMMERN v1)
+        python3 werkzeug/links.py 10497 75192    (einzelne Nummern)
+Es werden nur Adressen gespeichert, nie die PDFs selbst.
+Vorhandene Einträge bleiben stehen, wenn Lego zu einer Nummer nichts mehr liefert.
+"""
+import html, json, pathlib, re, sys, time, urllib.error, urllib.request
+
+WURZEL = pathlib.Path(__file__).resolve().parent.parent
+ZIEL = WURZEL / "links.json"
+SEITE = "https://www.lego.com/de-de/service/building-instructions/"
+
+
+def nummern(args):
+    if len(args) == 1 and pathlib.Path(args[0]).is_file():
+        zeilen = pathlib.Path(args[0]).read_text(encoding="utf-8").splitlines()
+        return [z.split()[0] for z in zeilen if re.match(r"^\d[\w]*(-\d+)?(\s|$)", z)]
+    return args
+
+
+def hole(nr):
+    req = urllib.request.Request(SEITE + nr, headers={"User-Agent": "Mozilla/5.0", "Accept-Language": "de"})
+    with urllib.request.urlopen(req, timeout=40) as r:
+        seite = r.read().decode("utf-8", "replace")
+    liste = re.search(r'data-test="building-instructions-list".*?</ul>', seite, re.S)
+    if not liste:
+        return None
+    pdfs, name = [], ""
+    for karte in re.split(r'data-test="bi-card"', liste[0])[1:]:
+        url = re.search(r'href="(https://[^"]+\.pdf)"', karte)
+        titel = re.search(r"<h3[^>]*>(.*?)</h3>", karte, re.S)
+        if not url or url[1] in [p["u"] for p in pdfs]:
+            continue
+        text = html.unescape(re.sub(r"<[^>]+>", "", titel[1])).strip() if titel else ""
+        name = name or re.sub(r"^LEGO\s+|[®™]", "", re.sub(r"\s*\(\d+/\d+\)$", "", text).replace("LEGO®", "LEGO")).strip()
+        # Lego markiert Zusatzhefte (Übersetzung, Begleitheft) in den Seitendaten
+        zusatz = re.search(r'"isAdditionalInfoBooklet":(true|false)(?:(?!isAdditionalInfoBooklet).)*?' + re.escape(url[1]), seite, re.S)
+        pdfs.append({"u": html.unescape(url[1]), "z": bool(zusatz and zusatz[1] == "true")})
+    return {"name": name, "pdf": pdfs} if pdfs else None
+
+
+def main():
+    daten = json.loads(ZIEL.read_text(encoding="utf-8")) if ZIEL.exists() else {}
+    ohne = []
+    for voll in dict.fromkeys(nummern(sys.argv[1:])):
+        nr = re.sub(r"-\d+$", "", voll)
+        try:
+            treffer = hole(nr)
+        except (urllib.error.URLError, TimeoutError) as e:
+            print(nr, "Fehler:", e)
+            ohne.append(nr)
+            continue
+        if treffer:
+            daten[nr] = treffer
+            print(nr, treffer["name"], "|", len(treffer["pdf"]), "PDF")
+        else:
+            ohne.append(nr)
+        time.sleep(1)
+    ZIEL.write_text(json.dumps(dict(sorted(daten.items())), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print("Ohne Anleitung:", ", ".join(ohne) or "keine")
+
+
+if __name__ == "__main__":
+    main()

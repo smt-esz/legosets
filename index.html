@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kiste</title>
+<meta name="description" content="Welche Sets in der Kiste liegen, mit Link zur Bauanleitung">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://cdn.rebrickable.com; connect-src 'self' https://cdn.rebrickable.com; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#F4F3EE">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Kiste">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preload" href="schrift-bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside class="seite">
+  <div class="kopf">
+    <h1>Kiste</h1>
+    <p id="summe"></p>
+  </div>
+  <div class="suche">
+    <input id="suche" type="text" placeholder="Name oder Nummer" aria-label="Sets suchen" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+    <button id="suche-leer" aria-label="Suche leeren" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <nav class="filter" aria-label="Filter">
+    <div id="f-zustand" class="gruppe"></div>
+    <h2 id="t-thema">Thema</h2>
+    <div id="f-thema" class="gruppe"></div>
+  </nav>
+  <button id="sichern-auf" class="sicherung"><b>Sichern und Export</b><span id="sicher-stand"></span></button>
+</aside>
+<main>
+  <div class="leiste">
+    <h2 id="titel"></h2>
+    <label class="sort">Sortieren
+      <select id="sort">
+        <option value="neu">Zuletzt eingetragen</option>
+        <option value="name">Name</option>
+        <option value="jahr">Jahr</option>
+        <option value="teile">Teilezahl</option>
+      </select>
+    </label>
+    <button id="neu" class="knopf haupt">Set hinzufügen</button>
+  </div>
+  <div id="update" class="hinweis" hidden><span>Es gibt eine neue Version der App.</span><button class="knopf" id="update-laden">Jetzt laden</button></div>
+  <div id="karten" class="karten"></div>
+  <div id="leer" class="leer" hidden></div>
+</main>
+<dialog id="blatt" aria-labelledby="blatt-titel"></dialog>
+<div id="meldung" role="status" hidden></div>
+<input id="datei" type="file" accept=".json,application/json" hidden>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+{
+ "10295": {
+  "name": "Porsche 911",
+  "pdf": [
+   {
+    "u": "https://assets.prod.dbix.i.lego.com/pdf/10295/6590140.pdf",
+    "z": false
+   }
+  ]
+ },
+ "10497": {
+  "name": "Entdeckerraumschiff",
+  "pdf": [
+   {
+    "u": "https://assets.prod.dbix.i.lego.com/pdf/10497/6424845.pdf",
+    "z": false
+   },
+   {
+    "u": "https://assets.prod.dbix.i.lego.com/pdf/10497/10497_DE_BI_Build_Translate.pdf",
+    "z": true
+   },
+   {
+    "u": "https://assets.prod.dbix.i.lego.com/pdf/10497/10497_01_BI_Build_Alt.pdf",
+    "z": true
+   },
+   {
+    "u": "https://assets.prod.dbix.i.lego.com/pdf/10497/10497_02_BI_Build_Alt.pdf",
+    "z": true
+   }
+  ]
+ },
+ "21309": {
+  "name": "NASA Apollo Saturn V",
+  "pdf": [
+   {
+    "u": "https://assets.prod.dbix.i.lego.com/pdf/21309/6223430.pdf",
+    "z": false
+   },
+   {
+    "u": "https://assets.prod.dbix.i.lego.com/pdf/21309/21309_X_Digital%20Booklet%20-%20DE.pdf",
+    "z": true
+   }
+  ]
+ },
+ "31058": {
+  "name": "Dinosaurier",
+  "pdf": [
+   {
+    "u": "https://assets.prod.dbix.i.lego.com/pdf/31058/6437441.pdf",
+    "z": false
+   },
+   {
+    "u": "https://assets.prod.dbix.i.lego.com/pdf/31058/6437437.pdf",
+    "z": false
+   },
+   {
+    "u": "https://assets.prod.dbix.i.lego.com/pdf/31058/6437439.pdf",
+    "z": false
+   },
+   {
+    "u": "https://assets.prod.dbix.i.lego.com/pdf/31058/31058_X_31058%204th%20Model.pdf",
+    "z": true
+   }
+  ]
+ },
+ "42100": {
+  "name": "Liebherr Bagger R 9800",
+  "pdf": [
+   {
+    "u": "https://assets.prod.dbix.i.lego.com/pdf/42100/6324096.pdf",
+    "z": false
+   },
+   {
+    "u": "https://assets.prod.dbix.i.lego.com/pdf/42100/6324712.pdf",
+    "z": false
+   }
+  ]
+ },
+ "7140": {
+  "name": "X-wing Fighter",
+  "pdf": [
+   {
+    "u": "https://assets.prod.dbix.i.lego.com/pdf/7140/4125023.pdf",
+    "z": false
+   }
+  ]
+ },
+ "75192": {
+  "name": "Millennium Falke",
+  "pdf": [
+   {
+    "u": "https://assets.prod.dbix.i.lego.com/pdf/75192/6564020.pdf",
+    "z": false
+   },
+   {
+    "u": "https://assets.prod.dbix.i.lego.com/pdf/75192/75192_X_Digital%20Booklet%20-%20DE.pdf",
+    "z": true
+   }
+  ]
+ }
+}
