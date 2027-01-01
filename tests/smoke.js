@@ -44,7 +44,15 @@ const URL_ = "http://localhost:8765/", ordner = process.argv[2];
   const kopie = async nrn => { await p.click("[data-zu]"); await p.evaluate(n => { hefte = (n || daten.sets.map(s => s.nr)).map((nr, i) => ({ id: "t" + i, nr, groesse: 1, datei: "x.pdf" })); zeichnen(); }, nrn); await p.click("#sichern-auf"); };
   await kopie(["10497-1"]); await bild("nummern"); await p.click("#s-nummern"); await p.waitForTimeout(200);
   const block = (await p.evaluate(() => navigator.clipboard.readText())).split("\n"); assert.equal(block.length, (await stand()).sets.length); assert(!block.some(z => z.startsWith("10497-1")));
-  await kopie(null); assert(await p.isDisabled("#s-nummern")); await kopie([]);
+  // Teilen: dieselben Nummern als Textdatei, Abbrechen bleibt still, ohne Teilen-Menü kommt ein Download
+  await p.evaluate(() => { window.geteilt = []; window.mm = window.matchMedia; window.matchMedia = q => q.includes("coarse") ? { matches: true } : mm.call(window, q); navigator.canShare = () => true; navigator.share = async d => { geteilt.push([d.files[0].name, d.files[0].type, await d.files[0].text()]); }; });
+  await p.click("#s-teilen"); await p.waitForFunction(() => geteilt.length === 1); const [dn, dt, di] = await p.evaluate(() => geteilt[0]);
+  assert.match(dn, /^kiste-nummern-\d{4}-\d\d-\d\d\.txt$/); assert.equal(dt, "text/plain"); assert.equal(di.trim(), block.join("\n"));
+  await p.click("#s-aus"); await p.waitForFunction(() => geteilt.length === 2); assert.match(await p.evaluate(() => geteilt[1][0]), /\.json$/);
+  await p.evaluate(() => { navigator.share = async () => { throw new DOMException("x", "AbortError"); }; }); await p.click("#s-teilen");
+  await p.evaluate(() => { navigator.canShare = undefined; });
+  const [nd] = await Promise.all([p.waitForEvent("download"), p.click("#s-teilen")]); assert.match(nd.suggestedFilename(), /\.txt$/);
+  await kopie(null); assert(await p.isDisabled("#s-nummern")); assert(await p.isDisabled("#s-teilen")); await kopie([]);
   await p.evaluate(() => { navigator.canShare = undefined; });
   const [dl] = await Promise.all([p.waitForEvent("download"), p.click("#s-aus")]);
   const pfad = "/tmp/" + dl.suggestedFilename(); await dl.saveAs(pfad);

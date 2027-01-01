@@ -3,7 +3,7 @@
    Die eigene Liste liegt nur auf dem Gerät (localStorage, Schlüssel kiste_v1).
    Eingelesene Anleitungen liegen ebenfalls nur auf dem Gerät (IndexedDB, kiste-pdf).
    sets.json  = Setliste von Rebrickable, links.json = von Hand geholte PDF-Adressen bei Lego. */
-const APP_VERSION = "1.2.2";
+const APP_VERSION = "1.2.3";
 const SCHLUESSEL = "kiste_v1";
 const BILDER = "kiste-bilder";
 const $ = id => document.getElementById(id);
@@ -439,8 +439,8 @@ function sichernBlatt() {
       <div class="reihe"><button class="knopf haupt" id="s-aus">Sicherung speichern</button><button class="knopf" id="s-ein">Sicherung einlesen</button></div></div>
     <div class="block"><h3>Anleitungen auf dem iPad</h3><p class="klein">${hefte.length ? `${hefte.length} ${hefte.length === 1 ? "Heft" : "Hefte"}, ${mb(hefte.reduce((n, h) => n + h.groesse, 0))}. ` : ""}Du kannst mehrere PDFs auf einmal auswählen. Kennt die App die Datei, sortiert sie sie selbst zum Set. In der Sicherung sind die PDFs nicht drin, lass sie deshalb auch in „Dateien“ liegen.</p>
       <div class="reihe"><button class="knopf" data-pdf="">PDFs einlesen</button></div></div>
-    <div class="block"><h3>Nummern für Claude</h3><p class="klein">${ohne ? `${ohne === 1 ? "1 Set hat" : `${ohne} Sets haben`} noch keine Anleitung auf dem iPad. Nur ${ohne === 1 ? "diese Nummer wird" : "diese Nummern werden"} kopiert. Füg sie in den Chat ein, dann sucht Claude die Anleitungen dazu.` : daten.sets.length ? "Alle Sets haben ihre Anleitung, es gibt nichts zu kopieren." : "Sobald Sets ohne Anleitung in der Kiste sind, kannst du hier ihre Nummern kopieren."}</p>
-      <div class="reihe"><button class="knopf" id="s-nummern" ${ohne ? "" : "disabled"}>Nummern kopieren</button></div></div>
+    <div class="block"><h3>Nummern für Claude</h3><p class="klein">${ohne ? `${ohne === 1 ? "1 Set hat" : `${ohne} Sets haben`} noch keine Anleitung auf dem iPad. Nur ${ohne === 1 ? "diese Nummer geht" : "diese Nummern gehen"} raus. Mit „Teilen“ schickst du sie als Textdatei per AirDrop auf ein anderes Gerät und gibst sie dort Claude.` : daten.sets.length ? "Alle Sets haben ihre Anleitung, es gibt nichts zu teilen." : "Sobald Sets ohne Anleitung in der Kiste sind, kannst du hier ihre Nummern teilen."}</p>
+      <div class="reihe"><button class="knopf" id="s-teilen" ${ohne ? "" : "disabled"}>Nummern teilen</button><button class="knopf" id="s-nummern" ${ohne ? "" : "disabled"}>Nummern kopieren</button></div></div>
     <div class="block"><h3>App</h3><p class="klein">Version ${APP_VERSION}. <span id="offline-stand">Wird geprüft …</span></p>
       <div class="reihe"><button class="knopf" id="s-version">Nach neuer Version suchen</button></div></div>
     <p class="klein"> Setdaten und Bilder: Rebrickable. Anleitungen: Lego. Diese App ist privat und wurde von der LEGO Gruppe weder genehmigt noch gesponsert.</p>`);
@@ -449,22 +449,26 @@ function sichernBlatt() {
   $("s-aus").onclick = sichern;
   $("s-ein").onclick = () => $("datei").click();
   $("s-nummern").onclick = nummern;
+  $("s-teilen").onclick = nummernTeilen;
+}
+const zwei = n => String(n).padStart(2, "0");
+const tag = d => `${d.getFullYear()}-${zwei(d.getMonth() + 1)}-${zwei(d.getDate())}`;
+/* Auf dem iPad das Teilen-Menü mit AirDrop, sonst ein normaler Download. Ergebnis: "geteilt", "geladen" oder "abgebrochen". */
+async function ausgeben(datei) {
+  if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [datei] })) {
+    try { await navigator.share({ files: [datei] }); return "geteilt"; }
+    catch (e) { if (e.name === "AbortError") return "abgebrochen"; }
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(datei); a.download = datei.name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  return "geladen";
 }
 async function sichern() {
-  const d = new Date(), zwei = n => String(n).padStart(2, "0");
+  const d = new Date();
   const datei = new File([JSON.stringify({ typ: "kiste-sicherung", version: 1, erstellt: d.toISOString(), sets: daten.sets }, null, 1)],
-    `kiste-sicherung-${d.getFullYear()}-${zwei(d.getMonth() + 1)}-${zwei(d.getDate())}.json`, { type: "application/json" });
-  const touch = matchMedia("(pointer: coarse)").matches;
-  let geteilt = false;
-  if (touch && navigator.canShare?.({ files: [datei] })) {
-    try { await navigator.share({ files: [datei] }); geteilt = true; }
-    catch (e) { if (e.name === "AbortError") return melden("Sicherung abgebrochen."); }
-  }
-  if (!geteilt) {
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(datei); a.download = datei.name; a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-  }
+    `kiste-sicherung-${tag(d)}.json`, { type: "application/json" });
+  if (await ausgeben(datei) === "abgebrochen") return melden("Sicherung abgebrochen.");
   daten.gesichert = Date.now(); daten.offen = 0; speichern(false); standZeigen();
   melden("Sicherung erstellt.");
 }
@@ -494,10 +498,17 @@ $("datei").onchange = async e => {
 $("pdf").onchange = e => { const f = [...e.target.files]; e.target.value = ""; einlesen(f, pdfZiel); };
 /* Dieselbe Regel wie der Filter „Ohne Anleitung“ */
 const ohneHeft = () => daten.sets.filter(ZUSTAND.ohne[1]);
+const nummernText = offen => "KISTE-NUMMERN v1\n" + offen.map(s => `${s.nr} ${s.name}`).join("\n");
+async function nummernTeilen() {
+  const offen = ohneHeft();
+  if (!offen.length) return melden("Alle Sets haben ihre Anleitung.");
+  const wie = await ausgeben(new File([nummernText(offen) + "\n"], `kiste-nummern-${tag(new Date())}.txt`, { type: "text/plain" }));
+  if (wie === "geladen") melden("Die Datei mit den Nummern liegt bei den Downloads.");
+}
 async function nummern() {
   const offen = ohneHeft();
   if (!offen.length) return melden("Alle Sets haben ihre Anleitung.");
-  const text = "KISTE-NUMMERN v1\n" + offen.map(s => `${s.nr} ${s.name}`).join("\n");
+  const text = nummernText(offen);
   try { await navigator.clipboard.writeText(text); melden(`${offen.length === 1 ? "1 Nummer" : `${offen.length} Nummern`} kopiert. Jetzt im Chat einfügen.`); }
   catch {
     blattAuf("Nummern kopieren", `<p>Automatisch kopieren ging nicht. Text antippen, alles auswählen, kopieren.</p><div class="feld"><textarea id="n-text" readonly rows="12" aria-label="Nummern"></textarea></div>`);
