@@ -40,6 +40,11 @@ const URL_ = "http://localhost:8765/", ordner = process.argv[2];
   // Export, Sicherung, Einlesen
   await p.click("#sichern-auf"); await bild("sichern");
   await p.click("#s-nummern"); await p.waitForTimeout(200); assert.match(await p.evaluate(() => navigator.clipboard.readText()), /^KISTE-NUMMERN v1\n10497-1 Galaxy Explorer/);
+  // Kopiert wird nur, was noch kein Heft auf dem iPad hat
+  const kopie = async nrn => { await p.click("[data-zu]"); await p.evaluate(n => { hefte = (n || daten.sets.map(s => s.nr)).map((nr, i) => ({ id: "t" + i, nr, groesse: 1, datei: "x.pdf" })); zeichnen(); }, nrn); await p.click("#sichern-auf"); };
+  await kopie(["10497-1"]); await bild("nummern"); await p.click("#s-nummern"); await p.waitForTimeout(200);
+  const block = (await p.evaluate(() => navigator.clipboard.readText())).split("\n"); assert.equal(block.length, (await stand()).sets.length); assert(!block.some(z => z.startsWith("10497-1")));
+  await kopie(null); assert(await p.isDisabled("#s-nummern")); await kopie([]);
   await p.evaluate(() => { navigator.canShare = undefined; });
   const [dl] = await Promise.all([p.waitForEvent("download"), p.click("#s-aus")]);
   const pfad = "/tmp/" + dl.suggestedFilename(); await dl.saveAs(pfad);

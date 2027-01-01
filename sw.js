@@ -3,11 +3,11 @@
    Start immer vom Gerät, das Netz wird nur gefragt, wenn eine Datei wirklich fehlt.
    Eine neue Version wird erst übernommen, wenn jede Datei mit der richtigen Prüfsumme da ist, und wartet dann,
    bis man sie in der App lädt oder die App ganz neu startet. */
-const VERSION = "1.2.1";
+const VERSION = "1.2.2";
 const DATEIEN = {
   "index.html": "8667564d823117be",
   "style.css": "9bca1140fc6b9aab",
-  "app.js": "27744b6a6531e249",
+  "app.js": "0843a68f65f5f14f",
   "leser.js": "17d11241916a7afd",
   "links.json": "95d0ed0fdf58af4a",
   "sets.json": "5027f1d26279bae5",

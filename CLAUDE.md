@@ -12,7 +12,7 @@ Hauptgerät ist ein iPad im Querformat. Ausgeliefert über GitHub Pages von `mai
 - Die App lädt nie von allein neu, es gibt nur einen Hinweis mit Knopf.
 
 ## Export aus der App einspielen
-Die App kopiert einen Block, der mit `KISTE-NUMMERN v1` beginnt. In eine Datei außerhalb des Repos legen, dann
+Die App kopiert einen Block, der mit `KISTE-NUMMERN v1` beginnt. Darin stehen nur Sets, zu denen auf dem iPad noch kein Heft liegt, auch wenn `links.json` schon eine Adresse hat. In eine Datei außerhalb des Repos legen, dann
 `python3 werkzeug/links.py block.txt`. Das holt deutsche Namen und PDF-Adressen von lego.com (muss in der Umgebung erlaubt sein).
 Fehlt das Heft auf der Lego-Seite, fragt es Brickset nach der Adresse auf dem Lego-Server (so bei 40777 und 30692).
 Nummern ohne Treffer dem Nutzer nennen, nichts raten.
