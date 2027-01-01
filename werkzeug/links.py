@@ -49,6 +49,16 @@ def hole(nr):
     return {"name": name, "pdf": pdfs} if name or pdfs else None
 
 
+def brickset(nr):
+    """Lego führt manche Hefte nicht auf der Seite, obwohl sie auf dem Server liegen. Brickset kennt die Adressen. V29 ist die Fassung für Europa."""
+    req = urllib.request.Request(f"https://brickset.com/ajax/sets/instructions?set={nr}-1", headers={"User-Agent": "Mozilla/5.0", "X-Requested-With": "XMLHttpRequest"})
+    with urllib.request.urlopen(req, timeout=40) as r:
+        seite = r.read().decode("utf-8", "replace")
+    funde = dict.fromkeys(re.findall(r"href='(https://www\.lego\.com/cdn/product-assets/product\.bi\.core\.pdf/\d+\.pdf)'>([^<]+)", seite))
+    europa = [u for u, n in funde if "V29" in n]
+    return [{"u": u, "z": False} for u in europa or [u for u, _ in funde]]
+
+
 def main():
     daten = json.loads(ZIEL.read_text(encoding="utf-8")) if ZIEL.exists() else {}
     ohne = []
@@ -60,6 +70,11 @@ def main():
             print(nr, "Fehler:", e)
             ohne.append(nr)
             continue
+        if treffer and not treffer["pdf"]:
+            try:
+                treffer["pdf"] = brickset(nr)
+            except (urllib.error.URLError, TimeoutError) as e:
+                print(nr, "Brickset:", e)
         if treffer and not treffer["pdf"]:
             ohne.append(nr)
             if daten.get(nr, {}).get("pdf"):

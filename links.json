@@ -57,7 +57,12 @@
  },
  "30692": {
   "name": "Der Weihnachtsmann im Schornstein",
-  "pdf": []
+  "pdf": [
+   {
+    "u": "https://www.lego.com/cdn/product-assets/product.bi.core.pdf/6547739.pdf",
+    "z": false
+   }
+  ]
  },
  "31058": {
   "name": "Dinosaurier",
@@ -82,7 +87,12 @@
  },
  "40777": {
   "name": "Festtagsserie: Lebkuchenlok",
-  "pdf": []
+  "pdf": [
+   {
+    "u": "https://www.lego.com/cdn/product-assets/product.bi.core.pdf/6600004.pdf",
+    "z": false
+   }
+  ]
  },
  "40812": {
   "name": "Deko-Schneemänner",
