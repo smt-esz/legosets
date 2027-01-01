@@ -16,6 +16,7 @@ Die App teilt als Textdatei (AirDrop, auf dem iPad gibt es kein Claude) oder kop
 `python3 werkzeug/links.py block.txt`. Das holt deutsche Namen und PDF-Adressen von lego.com (muss in der Umgebung erlaubt sein).
 Fehlt das Heft auf der Lego-Seite, fragt es Brickset nach der Adresse auf dem Lego-Server (so bei 40777 und 30692).
 Nummern ohne Treffer dem Nutzer nennen, nichts raten.
+Danach die PDFs laden und dem Nutzer im Chat schicken, Dateinamen unverändert. Ab zwei PDFs immer als ein ZIP.
 
 ## Neue Sets in der Suche
 `python3 werkzeug/setliste.py` baut `sets.json` aus den Listen von Rebrickable neu.
