@@ -34,7 +34,7 @@ const URL_ = "http://localhost:8765/", ordner = process.argv[2];
   for (const [nr, ziel] of [["10497-1", "6424845.pdf"], ["6080-1", "building-instructions/6080"]]) { await p.click(`[data-nr="${nr}"] > a`); assert.equal(await p.locator(`.hefte a[href$="${ziel}"]`).count(), 1); await p.click("[data-zu]"); }
   await p.click('[data-nr="31058-1"] > a'); assert.equal(await p.locator(".hefte a").count(), 5); await bild("hefte"); await p.click("[data-zu]");
   for (const nr of ["75192-1", "21309-1", "7140-1"]) { await p.click(`[data-nr="${nr}"] .mehr`); await p.click('[data-z="aufgebaut"]'); if (nr === "7140-1") { await p.check("#e-fehlt"); await p.fill("#e-notiz", "Eine Kanzelscheibe fehlt"); await bild("bearbeiten"); } await p.click("[data-zu]"); }
-  await p.evaluate(() => scrollTo(0, 0)); await bild("uebersicht");
+  await p.evaluate(() => { document.querySelector("#rollen").scrollTop = 0; }); await bild("uebersicht");
   await p.click('[data-zustand="aufgebaut"]'); assert.equal(await p.locator(".karte").count(), 3); await p.click('[data-zustand="alle"]');
   await p.fill("#suche", "bagger"); assert.equal(await p.locator(".karte").count(), 1); await p.click("#suche-leer");
   // Export, Sicherung, Einlesen

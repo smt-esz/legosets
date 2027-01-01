@@ -8,7 +8,8 @@ Hauptgerät ist ein iPad im Querformat. Ausgeliefert über GitHub Pages von `mai
 - Nie Anleitungs-PDFs ins Repo legen (Lego Fair Play). Sie werden auf dem iPad eingelesen und bleiben dort (IndexedDB `kiste-pdf`).
 - App-Texte auf Deutsch, direkt, ohne Floskeln, Gedankenstriche und Ausrufezeichen.
 - Daten liegen in `localStorage` unter `kiste_v1`. Schlüssel nicht umbenennen, bei Formatänderungen `putzen()` erweitern.
-- Bei jeder Auslieferung, auch nur für `links.json`, die Version in `app.js` und `sw.js` gleich hochzählen. Die App lädt nie von allein neu.
+- Vor jedem Commit, der ausgeliefert wird, auch nur für `links.json`: `python3 werkzeug/version.py 1.2.3`. Das setzt Version und Prüfsummen in `sw.js`. Ohne passende Prüfsummen übernimmt kein Gerät das Update. Neue Dateien der App dort in die Liste eintragen.
+- Die App lädt nie von allein neu, es gibt nur einen Hinweis mit Knopf.
 
 ## Export aus der App einspielen
 Die App kopiert einen Block, der mit `KISTE-NUMMERN v1` beginnt. In eine Datei außerhalb des Repos legen, dann
@@ -19,9 +20,12 @@ Nummern ohne Treffer dem Nutzer nennen, nichts raten.
 `python3 werkzeug/setliste.py` baut `sets.json` aus den Listen von Rebrickable neu.
 
 ## Testen
-`python3 -m http.server 8765` im Repo-Ordner, dann `node tests/smoke.js`. Optional ein Ordner für Bildschirmfotos als Argument.
+`node tests/start.js` prüft Start, Offline und Updates (eigener Server). `python3 -m http.server 8765` im Repo-Ordner, dann `node tests/smoke.js`. Optional ein Ordner für Bildschirmfotos als Argument.
 
 ## Technisches
+- Die Seite selbst rollt nicht (`html`, `body` fest), nur `#rollen` und die Filter. `html`, `body` und `theme-color` sind Kistengelb wegen des Schleiers von iPadOS 26.
+- `kiste_start` in `localStorage` ist nur eine Kurzfassung für den ersten Blick beim Öffnen und darf jederzeit fehlen.
+- Startbilder in `start/` macht `node werkzeug/startbilder.js`. iPadOS liest sie nur beim Hinzufügen zum Home-Bildschirm.
 - lego.com und der PDF-Server erlauben weder CORS noch iframes. Die App kann PDFs also nicht selbst holen, man sichert sie in „Dateien“ und liest sie ein.
 - Eingelesene PDFs findet die App über den Dateinamen: gleicher Name wie in `links.json` oder Setnummer vorn.
 - `leser.js` ist der Reader, `pdfjs/` ist pdfjs-dist 6.5.438 (legacy, Apache 2.0), nur umbenannt. Das Display hält die Wake Lock API wach.

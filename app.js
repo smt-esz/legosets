@@ -3,7 +3,7 @@
    Die eigene Liste liegt nur auf dem Gerät (localStorage, Schlüssel kiste_v1).
    Eingelesene Anleitungen liegen ebenfalls nur auf dem Gerät (IndexedDB, kiste-pdf).
    sets.json  = Setliste von Rebrickable, links.json = von Hand geholte PDF-Adressen bei Lego. */
-const APP_VERSION = "1.1.1";
+const APP_VERSION = "1.2.0";
 const SCHLUESSEL = "kiste_v1";
 const BILDER = "kiste-bilder";
 const $ = id => document.getElementById(id);
@@ -14,8 +14,19 @@ const kurz = nr => nr.replace(/-1$/, "");
 const basis = nr => nr.replace(/-\d+$/, "");
 
 /* ---------- Daten ---------- */
+/* Kurzfassung für den Start: Namen und Anleitungs-Zeichen der eigenen Sets, damit beim Öffnen sofort alles richtig dasteht
+   und nichts nachspringt, wenn links.json und die Datenbank ein paar Millisekunden später antworten. */
 let daten = { v: 1, sets: [], gesichert: null, offen: 0 };
-let liste = null, links = {};
+let liste = null, links = {}, hefte = [];
+function startLaden() {
+  try { const s = JSON.parse(localStorage.getItem("kiste_start")); if (s) { links = s.links || {}; hefte = s.hefte || []; } } catch { /* dann eben ohne */ }
+}
+function startMerken() {
+  const l = {};
+  for (const s of daten.sets) { const b = basis(s.nr); if (links[b]) l[b] = links[b]; }
+  const neu = JSON.stringify({ links: l, hefte });
+  try { if (localStorage.getItem("kiste_start") !== neu) localStorage.setItem("kiste_start", neu); } catch { /* nur Komfort */ }
+}
 const ansicht = { zustand: "alle", thema: "", suche: "", sort: "neu" };
 
 function sicherLink(u) {
@@ -55,7 +66,6 @@ const bildUrl = (nr, bild, gross) => bild ? `https://cdn.rebrickable.com/media/t
 
 /* ---------- Gespeicherte Anleitungen ----------
    "hefte" hält die Angaben je Heft, "dateien" die PDF selbst. Getrennt, damit die Übersicht nie große Dateien anfasst. */
-let hefte = [];
 let dbVersprechen = null;
 function db() {
   return dbVersprechen ||= new Promise((ja, nein) => {
@@ -66,6 +76,15 @@ function db() {
   });
 }
 async function tx(modus, tun) {
+  try { return await txEinmal(modus, tun); }
+  catch (e) {
+    // iPadOS kappt die Verbindung manchmal, wenn die App länger im Hintergrund war. Einmal neu verbinden.
+    if (!["InvalidStateError", "UnknownError"].includes(e?.name)) throw e;
+    dbVersprechen = null;
+    return txEinmal(modus, tun);
+  }
+}
+async function txEinmal(modus, tun) {
   const d = await db();
   return new Promise((ja, nein) => {
     const t = d.transaction(["hefte", "dateien"], modus), a = tun(t.objectStore("hefte"), t.objectStore("dateien"));
@@ -194,6 +213,25 @@ function passt(s) {
   const text = falten([name(s), s.name, s.nr, s.thema, s.notiz].join(" "));
   return falten(ansicht.suche).split(/\s+/).every(w => text.includes(w));
 }
+/* Nur anfassen, was sich geändert hat. Sonst flackern bei jeder Kleinigkeit alle Bilder. */
+const zuletzt = new WeakMap();
+function setze(el, html) { if (zuletzt.get(el) !== html) { zuletzt.set(el, html); el.innerHTML = html; } }
+function kartenSetzen(sicht) {
+  const feld = $("karten"), alt = new Map([...feld.children].map(k => [k.dataset.nr, k]));
+  const neu = sicht.map(s => {
+    const html = karte(s), da = alt.get(s.nr);
+    if (da && zuletzt.get(da) === html) return da;
+    const t = document.createElement("template");
+    t.innerHTML = html;
+    const k = t.content.firstElementChild;
+    const bildAlt = da?.querySelector(".bild img"), bildNeu = k.querySelector(".bild img");
+    if (bildAlt && bildNeu && bildAlt.src === bildNeu.src) bildNeu.replaceWith(bildAlt);
+    zuletzt.set(k, html);
+    return k;
+  });
+  if (neu.length !== feld.children.length || neu.some((k, i) => feld.children[i] !== k)) feld.replaceChildren(...neu);
+}
+const nachOben = () => { $("rollen").scrollTop = 0; };
 function zeichnen() {
   const alle = daten.sets;
   const themen = [...new Set(alle.map(s => s.thema))].sort((a, b) => a.localeCompare(b, "de"));
@@ -204,8 +242,8 @@ function zeichnen() {
   const n = stueck(alle), teile = alle.reduce((m, s) => m + s.teile * s.anzahl, 0);
   $("summe").textContent = n ? `${zahl(n)} ${n === 1 ? "Set" : "Sets"}, ${zahl(teile)} Teile` : "Noch leer";
   const knopf = (art, wert, text, menge, an) => `<button data-${art}="${esc(wert)}" aria-pressed="${an}">${esc(text)}<span>${zahl(menge)}</span></button>`;
-  $("f-zustand").innerHTML = Object.entries(ZUSTAND).map(([k, [t, f]]) => knopf("zustand", k, t, stueck(alle.filter(s => f(s) && imThema(s))), ansicht.zustand === k)).join("");
-  $("f-thema").innerHTML = themen.length > 1 ? themen.map(t => knopf("thema", t, t, stueck(alle.filter(s => s.thema === t && imZustand(s))), ansicht.thema === t)).join("") : "";
+  setze($("f-zustand"), Object.entries(ZUSTAND).map(([k, [t, f]]) => knopf("zustand", k, t, stueck(alle.filter(s => f(s) && imThema(s))), ansicht.zustand === k)).join(""));
+  setze($("f-thema"), themen.length > 1 ? themen.map(t => knopf("thema", t, t, stueck(alle.filter(s => s.thema === t && imZustand(s))), ansicht.thema === t)).join("") : "");
   $("t-thema").hidden = themen.length < 2;
   $("suche-leer").hidden = !ansicht.suche;
 
@@ -215,13 +253,14 @@ function zeichnen() {
   }[ansicht.sort];
   const sicht = alle.filter(s => imZustand(s) && imThema(s) && passt(s)).sort(ordnung);
   $("titel").textContent = (ansicht.thema || ZUSTAND[ansicht.zustand][0]) + (ansicht.thema && ansicht.zustand !== "alle" ? ", " + ZUSTAND[ansicht.zustand][0].toLowerCase() : "");
-  $("karten").innerHTML = sicht.map(karte).join("");
+  kartenSetzen(sicht);
 
   const leer = $("leer");
   leer.hidden = sicht.length > 0;
   if (!alle.length) leer.innerHTML = `<h3>Welches Set liegt obenauf?</h3><p>Tipp die Nummer ein, die auf dem Karton oder vorn auf der Anleitung steht. Name und Bild kommen von allein.</p><button class="knopf haupt" data-neu>Erstes Set hinzufügen</button>`;
   else if (!sicht.length) leer.innerHTML = `<h3>Nichts gefunden</h3><p>Mit dieser Suche oder diesem Filter ist kein Set in der Kiste.</p><button class="knopf" data-zurueck>Alle Sets zeigen</button>`;
   standZeigen();
+  startMerken();
 }
 function karte(s) {
   const da = hefte.some(h => h.nr === s.nr);
@@ -402,7 +441,11 @@ function sichernBlatt() {
       <div class="reihe"><button class="knopf" data-pdf="">PDFs einlesen</button></div></div>
     <div class="block"><h3>Nummern für Claude</h3><p class="klein">${daten.sets.length ? `${daten.sets.length} Nummern${ohne ? `, davon ${ohne} noch ohne direkten Link` : ", alle schon mit direktem Link"}. In den Chat einfügen, dann kommen deutsche Namen und direkte Links mit der nächsten Version.` : "Sobald Sets in der Kiste sind, kannst du hier alle Nummern auf einmal kopieren."}</p>
       <div class="reihe"><button class="knopf" id="s-nummern" ${daten.sets.length ? "" : "disabled"}>Nummern kopieren</button></div></div>
-    <p class="klein">Version ${APP_VERSION}. Setdaten und Bilder: Rebrickable. Anleitungen: Lego. Diese App ist privat und wurde von der LEGO Gruppe weder genehmigt noch gesponsert.</p>`);
+    <div class="block"><h3>App</h3><p class="klein">Version ${APP_VERSION}. <span id="offline-stand">Wird geprüft …</span></p>
+      <div class="reihe"><button class="knopf" id="s-version">Nach neuer Version suchen</button></div></div>
+    <p class="klein"> Setdaten und Bilder: Rebrickable. Anleitungen: Lego. Diese App ist privat und wurde von der LEGO Gruppe weder genehmigt noch gesponsert.</p>`);
+  offlineStand();
+  $("s-version").onclick = versionSuchen;
   $("s-aus").onclick = sichern;
   $("s-ein").onclick = () => $("datei").click();
   $("s-nummern").onclick = nummern;
@@ -477,6 +520,7 @@ async function bilderHolen() {
 /* ---------- Bedienung ---------- */
 document.addEventListener("click", e => {
   const t = e.target, nr = t.closest("[data-nr]")?.dataset.nr;
+  if (t.closest("a[target=_blank]") && !navigator.onLine) { e.preventDefault(); return melden("Ohne Netz gehen nur Anleitungen, die auf dem iPad gespeichert sind."); }
   if (t.closest("[data-mehr]")) return bearbeiten(nr);
   if (t.closest("[data-auf]")) { e.preventDefault(); return antippen(nr); }
   const l = t.closest("[data-lesen]"), hw = t.closest("[data-heft-weg]"), pd = t.closest("[data-pdf]");
@@ -494,33 +538,101 @@ document.addEventListener("click", e => {
   if (z) ansicht.zustand = z.dataset.zustand;
   else if (th) ansicht.thema = ansicht.thema === th.dataset.thema ? "" : th.dataset.thema;
   else return;
-  zeichnen(); scrollTo(0, 0);
+  zeichnen(); nachOben();
 });
 $("neu").onclick = hinzufuegen;
 $("sichern-auf").onclick = sichernBlatt;
-$("suche").oninput = e => { ansicht.suche = e.target.value.trim(); zeichnen(); };
+$("suche").oninput = e => { ansicht.suche = e.target.value.trim(); zeichnen(); nachOben(); };
 $("suche-leer").onclick = () => { $("suche").value = ansicht.suche = ""; zeichnen(); $("suche").focus(); };
 $("sort").onchange = e => { ansicht.sort = e.target.value; localStorage.setItem("kiste_sort", ansicht.sort); zeichnen(); };
 document.addEventListener("error", e => { if (e.target.matches?.(".bild img")) e.target.replaceWith("Kein Bild"); else if (e.target.matches?.(".treffer img")) e.target.replaceWith(document.createElement("i")); else if (e.target.matches?.(".kopfbild img")) e.target.parentNode.remove(); }, true);
 
+/* ---------- Die App steht fest, nur die Liste rollt ---------- */
+for (const typ of ["gesturestart", "gesturechange"]) document.addEventListener(typ, e => e.preventDefault(), { passive: false });
+document.addEventListener("dragstart", e => e.preventDefault());
+document.addEventListener("contextmenu", e => { if (!e.target.closest("input, textarea, a[target=_blank]")) e.preventDefault(); });
+/* Die Tastatur schiebt auf dem iPad die ganze Seite hoch und lässt sie manchmal so stehen.
+   Deshalb bekommt das Blatt nur den sichtbaren Platz, und danach rutscht alles zurück. */
+const sicht = window.visualViewport;
+function platz() {
+  if (!sicht || sicht.scale > 1.01) return;
+  const tastatur = innerHeight - sicht.height > 120;
+  document.documentElement.style.setProperty("--platz", tastatur ? Math.round(sicht.height) + "px" : "100dvh");
+  document.documentElement.classList.toggle("tastatur", tastatur);
+  if (scrollY || scrollX) scrollTo(0, 0);
+  const feld = document.activeElement;
+  if (tastatur && blatt.contains(feld) && feld.matches("input, textarea")) feld.scrollIntoView({ block: "nearest" });
+}
+sicht?.addEventListener("resize", platz);
+document.addEventListener("focusout", () => setTimeout(() => { if (scrollY || scrollX) scrollTo(0, 0); }, 60));
+
 /* ---------- Neue Versionen: nie von allein neu laden ---------- */
+let anmeldung = null;
+function wartetZeigen() { $("update").hidden = !(anmeldung?.waiting && navigator.serviceWorker.controller); }
+function uebernehmen() {
+  const w = anmeldung?.waiting;
+  if (!w) return location.reload();
+  navigator.serviceWorker.addEventListener("controllerchange", () => location.reload(), { once: true });
+  w.postMessage("uebernehmen");
+}
+$("update-laden").onclick = uebernehmen;
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(reg => {
-    const zeigen = () => { if (reg.waiting && navigator.serviceWorker.controller) $("update").hidden = false; };
-    zeigen();
-    reg.addEventListener("updatefound", () => reg.installing?.addEventListener("statechange", zeigen));
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) reg.update().catch(() => {}); });
-    $("update-laden").onclick = () => {
-      navigator.serviceWorker.addEventListener("controllerchange", () => location.reload(), { once: true });
-      reg.waiting?.postMessage("uebernehmen");
-    };
-  }).catch(() => {});
+  // Erst wenn die Seite steht, damit das Anmelden den Start nicht bremst
+  const los = () => navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(reg => {
+    anmeldung = reg;
+    wartetZeigen();
+    const beobachten = w => w?.addEventListener("statechange", wartetZeigen);
+    beobachten(reg.installing);
+    reg.addEventListener("updatefound", () => beobachten(reg.installing));
+    let zuletztGefragt = Date.now();
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden || Date.now() - zuletztGefragt < 6e5) return;
+      zuletztGefragt = Date.now();
+      reg.update().catch(() => {});
+    });
+  }).catch(e => console.warn("Service Worker:", e));
+  if (document.readyState === "complete") los(); else addEventListener("load", los);
+}
+async function versionSuchen() {
+  const k = $("s-version");
+  if (!anmeldung) return melden("Hier kann die App nicht selbst nachsehen. Lade die Seite neu.");
+  k.disabled = true; k.textContent = "Sucht …";
+  try {
+    const r = await fetch("sw.js", { cache: "no-store", signal: AbortSignal.timeout(12000) });
+    const neu = r.ok && /VERSION = "([^"]+)"/.exec(await r.text())?.[1];
+    if (!neu) throw new Error("keine Nummer");
+    if (neu === APP_VERSION) return melden("Du hast die neueste Version.");
+    await anmeldung.update();
+    const w = anmeldung.installing || anmeldung.waiting;
+    if (!w) throw new Error("noch nicht da");
+    await new Promise((ja, nein) => {
+      const uhr = setTimeout(nein, 90000);
+      const f = () => { if (w.state === "installed") { clearTimeout(uhr); ja(); } else if (w.state === "redundant") { clearTimeout(uhr); nein(new Error("abgebrochen")); } };
+      w.addEventListener("statechange", f); f();
+    });
+    melden(`Version ${neu} ist da.`, "Jetzt laden", uebernehmen);
+  } catch {
+    melden(navigator.onLine ? "Das hat gerade nicht geklappt. Versuch es in ein paar Minuten noch mal." : "Kein Internet. Die App läuft trotzdem weiter.");
+  } finally { if (k.isConnected) { k.disabled = false; k.textContent = "Nach neuer Version suchen"; } }
+}
+/* Sagt ehrlich, ob die App gerade ohne Netz starten würde */
+async function offlineStand() {
+  let text = "Noch nicht für offline bereit. Lass die App kurz mit Internet offen.";
+  try {
+    const c = await caches.open("kiste-" + APP_VERSION);
+    if (navigator.serviceWorker?.controller && await c.match("index.html") && await c.match("pdfjs/pdf.worker.js")) text = "Läuft auch ohne Internet.";
+  } catch { /* bleibt beim Hinweis */ }
+  if ($("offline-stand")) $("offline-stand").textContent = text;
 }
 
+/* ---------- Start: erst zeichnen, dann alles andere ---------- */
 laden();
+startLaden();
 const gemerkt = localStorage.getItem("kiste_sort");
 if (gemerkt && [...$("sort").options].some(o => o.value === gemerkt)) $("sort").value = ansicht.sort = gemerkt;
 zeichnen();
-fetch("links.json").then(r => r.ok ? r.json() : {}).then(d => { links = d; if (!blatt.open) zeichnen(); }).catch(() => {});
-bilderHolen();
-hefteLaden().then(() => { if (!blatt.open) zeichnen(); }, () => melden("Die gespeicherten Anleitungen ließen sich nicht laden."));
+const nachgeladen = () => { if (!blatt.open) zeichnen(); else startMerken(); };
+fetch("links.json").then(r => r.ok ? r.json() : Promise.reject(r.status)).then(d => { links = d; nachgeladen(); }).catch(() => {});
+hefteLaden().then(nachgeladen, () => melden("Die gespeicherten Anleitungen ließen sich nicht laden."));
+addEventListener("load", () => setTimeout(() => { bilderHolen(); if (daten.sets.length) navigator.storage?.persist?.(); }, 1500));
+addEventListener("online", () => bilderHolen());
