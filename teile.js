@@ -43,7 +43,7 @@ function teileLaden() {
       teileStand = fehler ? "luecken" : "da";
     } catch { teileStand = "fehler"; }
     teileLauf = null;
-    teilBilderHolen();
+    teilBilderHolen(); elementeHolen().catch(() => {});
   })();
 }
 /* Teilebilder neuer Sets einmal abrufen, dann hält sie der normale Browser-Speicher (die Bilder gelten ein Jahr).
@@ -142,6 +142,115 @@ function teilBlatt(k) {
     const n = Math.min(t.lose + t.verbaut, Math.max(0, (daten.weg[k] || 0) + +b.dataset.w));
     if (n) daten.weg[k] = n; else delete daten.weg[k];
     speichern(); zeigen();
+  };
+}
+
+/* ---------- „Hier fehlt was“ im Leser ---------- */
+/* Elementnummern von Lego zu Teil und Farbe, rund 2 MB. Nur der Leser braucht sie, also nur ablegen und erst dort auspacken. */
+async function elementeHolen() {
+  const lager = "caches" in window ? await caches.open(TEILE_LAGER).catch(() => null) : null, ort = `./elemente/${TEILE_FASSUNG}`;
+  const da = await lager?.match(ort);
+  if (da) return da;
+  const r = await fetch("teile/elemente.json");
+  if (!r.ok) throw new Error("Elemente " + r.status);
+  await lager?.put(ort, r.clone()).catch(() => {});
+  return r;
+}
+const SCHRITT_FASSUNG = 1, schrittJe = new Map();
+/* Ergebnis je Set: { Heft: { Seite: [[Schlüssel oder null, Anzahl]] } }, null heißt: das Heft hat keine Teileliste */
+async function schritteHolen(s, weiter, stopp) {
+  const mein = hefteVon(s).filter(h => h.heft && !h.zusatz).map(h => h.heft), ort = `./schritte/${SCHRITT_FASSUNG}/${encodeURIComponent(s.nr)}/${encodeURIComponent(mein.map(h => h.id).sort().join())}`;
+  if (schrittJe.has(ort)) return schrittJe.get(ort);
+  const lager = "caches" in window ? await caches.open(TEILE_LAGER).catch(() => null) : null, da = await lager?.match(ort);
+  let z;
+  if (da) z = await da.json();
+  else {
+    const el = await (await elementeHolen()).json(), zu = new Map();
+    for (const [p, f, , bild] of teileJe.get(s.nr)) { const k = p + "/" + f; for (const e of el[p]?.[f] || []) zu.set(String(e), k); if (typeof bild === "number") zu.set(String(bild), k); }
+    const dateien = [];
+    for (const h of mein) { const datei = await tx("readonly", (_, f) => f.get(h.id)); if (datei) dateien.push({ id: h.id, datei }); }
+    const { zuordnen } = await import("./schritte.js");
+    z = await zuordnen(dateien, e => zu.get(e) || null, weiter, stopp);
+    if (stopp()) return undefined;
+    await lager?.put(ort, new Response(JSON.stringify(z))).catch(() => {});
+  }
+  schrittJe.set(ort, z);
+  return z;
+}
+function fehltHelfer(s, heft) {
+  let lauf = 0, arbeit = null, schritte, sicht = "schritt", seite = 1, feld = null, zu = null, gesetzt = false;
+  const soll = new Map();
+  const reihenfolge = () => hefteVon(s).filter(h => h.heft && !h.zusatz).map(h => h.heft.id);
+  /* Alles, was bis zur aufgeschlagenen Seite dran war, gilt als verbaut. Frühere Hefte zählen ganz. */
+  function verbaut() {
+    const v = new Map();
+    for (const id of reihenfolge()) {
+      for (const [n, l] of Object.entries(schritte[id] || {})) if (id !== heft.id || +n <= seite) for (const [k, m] of l) if (k) v.set(k, Math.min(soll.get(k).n, (v.get(k) || 0) + m));
+      if (id === heft.id) break;
+    }
+    return v;
+  }
+  const kachel = (k, oben) => {
+    const t = soll.get(k), weg = daten.weg[k] || 0;
+    return `<div class="stein ${weg ? "fehlend" : ""}"><button data-fehlt="${esc(k)}" aria-label="${esc(t.name)}, ${esc(farbName(t.f))} fehlt">${t.bild ? `<img src="${esc(teilBild(t.bild))}" alt="">` : ""}<b>${oben}</b><span>${esc(t.name)}</span><small>${punkt(t.f)}${esc(farbName(t.f))}</small></button>${weg ? `<div class="wegzahl"><span>${zahl(weg)} ${weg > 1 ? "fehlen" : "fehlt"}</span><button data-da="${esc(k)}" aria-label="Ein Stück weniger fehlt">−</button></div>` : ""}</div>`;
+  };
+  function malen() {
+    const gerollt = feld.querySelector(".steine")?.scrollLeft || 0, merk = feld.dataset.stand;
+    let kopf, inhalt, unklar = 0;
+    if (!schritte) sicht = "alle";
+    const v = schritte ? verbaut() : new Map();
+    if (sicht === "schritt") {
+      // Bei 4+ stehen die Teile links und der Bau rechts, deshalb gilt die letzte Seite mit Teilen
+      const seiten = Object.keys(schritte[heft.id] || {}).map(Number).filter(n => n <= seite), n = Math.max(0, ...seiten), je = new Map();
+      for (const [k, m] of n ? schritte[heft.id][n] : []) if (k) je.set(k, (je.get(k) || 0) + m); else unklar += m;
+      kopf = n ? (n === seite ? "Was fehlt hier?" : `Was fehlt? Teile von Seite ${n}`) : "Noch kein Schritt mit Teilen";
+      inhalt = [...je].map(([k, m]) => kachel(k, zahl(m) + "×")).join("");
+      if (unklar) inhalt += `<p class="klein">${unklar === 1 ? "Ein Teil" : `${unklar} Teile`} auf dieser Seite erkenne ich nicht sicher. Schau unter „Ganzes Set“.</p>`;
+      feld.dataset.stand = "s" + n;
+    } else {
+      kopf = schritte ? "Was fehlt vom ganzen Set?" : "Für dieses Heft kenne ich die Schritte nicht. Hier ist das ganze Set.";
+      inhalt = [...soll].sort((a, b) => (v.get(a[0]) || 0) / a[1].n - (v.get(b[0]) || 0) / b[1].n || a[1].f - b[1].f).map(([k, t]) => kachel(k, schritte ? `${zahl(v.get(k) || 0)} von ${zahl(t.n)}` : zahl(t.n) + "×")).join("");
+      feld.dataset.stand = "a";
+    }
+    const ist = [...v.values()].reduce((a, b) => a + b, 0), ganz = [...soll.values()].reduce((a, t) => a + t.n, 0);
+    feld.innerHTML = `<div class="l-kopf"><h3>${esc(kopf)}</h3>${schritte ? `<span>${zahl(ist)} von ${zahl(ganz)} Teilen verbaut</span><button data-sicht="${sicht === "alle" ? "schritt" : "alle"}">${sicht === "alle" ? "Dieser Schritt" : "Ganzes Set"}</button>` : ""}<button data-fertig>Fertig</button></div><div class="steine">${inhalt}</div>`;
+    faerben(feld);
+    if (feld.dataset.stand === merk) feld.querySelector(".steine").scrollLeft = gerollt;
+  }
+  const satz = t => { feld.innerHTML = `<div class="l-kopf"><h3>${esc(t)}</h3><button data-fertig>Fertig</button></div>`; };
+  function aendern(k, um) {
+    // Mehr als im Set stecken, kann beim Bauen nicht fehlen
+    const alt = daten.weg[k] || 0, n = um < 0 ? alt - 1 : Math.max(alt, Math.min(soll.get(k).n * s.anzahl, alt + 1));
+    if (n > 0) daten.weg[k] = n; else delete daten.weg[k];
+    if (n > 0 && !s.fehlt) s.fehlt = gesetzt = true;
+    else if (gesetzt && ![...soll.keys()].some(x => daten.weg[x])) s.fehlt = gesetzt = false;
+    speichern(); malen();
+  }
+  const tippen = e => {
+    const da = e.target.closest("[data-da]"), f = e.target.closest("[data-fehlt]"), w = e.target.closest("[data-sicht]");
+    if (da) aendern(da.dataset.da, -1); else if (f) aendern(f.dataset.fehlt, 1);
+    else if (w) { sicht = w.dataset.sicht; malen(); } else if (e.target.closest("[data-fertig]")) zu?.();
+  };
+  return {
+    async zeigen(f, n, schluss) {
+      seite = n; if (schluss) zu = schluss;
+      if (feld !== f) { feld = f; f.addEventListener("click", tippen); }
+      if (schritte !== undefined) return malen();
+      if (arbeit) return;
+      const meiner = ++lauf, stopp = () => meiner !== lauf;
+      satz("Die Teile werden geladen …");
+      arbeit = (async () => {
+        if (!arten.length) { const x = await json("teile/farben.json"); farben = x.farben; arten = x.arten; }
+        await teileHolen(s.nr);
+        const t = teileJe.get(s.nr);
+        if (!t) return satz("Zu diesem Set gibt es keine Teileliste.");
+        for (const [p, c, m, bild, na] of t) { const k = p + "/" + c, x = soll.get(k); if (x) x.n += m; else soll.set(k, { n: m, bild, name: na, f: c }); }
+        const z = await schritteHolen(s, p => { if (!stopp()) satz(`Ich lese, welche Teile in welchem Schritt drankommen. ${Math.round(p * 100)} %. Das dauert nur beim ersten Mal.`); }, stopp);
+        if (stopp()) return;
+        schritte = z; malen();
+      })().catch(e => { console.warn("Schritte:", e); if (!stopp()) satz(navigator.onLine ? "Das hat nicht geklappt. Mach das Feld zu und probier es noch mal." : "Beim ersten Mal braucht das Internet."); }).finally(() => { if (meiner === lauf) arbeit = null; });
+    },
+    zu() { lauf++; arbeit = null; if (schritte === undefined) soll.clear(); }
   };
 }
 

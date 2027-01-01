@@ -3,7 +3,7 @@
    Die eigene Liste liegt nur auf dem Gerät (localStorage, Schlüssel kiste_v1).
    Eingelesene Anleitungen liegen ebenfalls nur auf dem Gerät (IndexedDB, kiste-pdf).
    sets.json  = Setliste von Rebrickable, links.json = von Hand geholte PDF-Adressen bei Lego. */
-const APP_VERSION = "1.4.1";
+const APP_VERSION = "1.5.0";
 const SCHLUESSEL = "kiste_v1";
 const BILDER = "kiste-bilder";
 const $ = id => document.getElementById(id);
@@ -188,7 +188,7 @@ async function lesen(id) {
   catch (e) { console.warn(e); return melden("Der Leser ließ sich nicht starten."); }
   if (!datei) return melden("Die Datei fehlt. Lies die PDF bitte noch mal ein.");
   modul.aufschlagen({
-    datei, seite: h.seite, melden,
+    datei, seite: h.seite, melden, fehlt: s && window.fehltHelfer?.(s, h),
     titel: s ? name(s) + (hefteVon(s).length > 1 ? ", " + hefteVon(s).find(x => x.heft?.id === id)?.titel : "") : h.datei,
     merken: (seite, seiten) => { h.seite = seite; h.seiten = seiten; tx("readwrite", st => st.put(h)).catch(() => {}); }
   });

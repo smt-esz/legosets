@@ -7,7 +7,7 @@ Aufruf: python3 werkzeug/version.py 1.2.0     setzt die Version in app.js und sw
 import hashlib, json, pathlib, re, sys
 
 W = pathlib.Path(__file__).resolve().parent.parent
-DATEIEN = ["index.html", "style.css", "app.js", "leser.js", "teile.js", "album.js", "links.json", "umbauten.json", "ideen.json", "teile/farben.json", "sets.json", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png",
+DATEIEN = ["index.html", "style.css", "app.js", "leser.js", "teile.js", "schritte.js", "album.js", "links.json", "umbauten.json", "ideen.json", "teile/farben.json", "sets.json", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png",
            "schrift-bricolage.woff2", "schrift-plexmono-500.woff2", "schrift-plexmono-700.woff2",
            "pdfjs/pdf.js", "pdfjs/pdf.worker.js", "pdfjs/openjpeg.wasm", "pdfjs/jbig2.wasm", "pdfjs/qcms_bg.wasm"]
 MUSTER = r'VERSION = "([^"]+)"'

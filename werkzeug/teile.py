@@ -3,6 +3,7 @@
 
 Aufruf: python3 werkzeug/teile.py [Ordner mit schon geladenen .csv.gz]
 teile/farben.json  {"farben": {Nummer: [Name, Farbwert]}, "arten": [Name]}
+teile/elemente.json  {Teil: {Farbe: [Elementnummer von Lego]}}, damit liest schritte.js die Teileliste hinten in den Heften
 teile/0.json bis teile/255.json, das Fach berechnet fach() hier und in teile.js gleich:
   {"p": [[Teil, Farbe, Bild]], "n": {Teil: [Name, Art, Grundform]}, "s": {Setnummer: [Stelle in p, Anzahl, Stelle, Anzahl, ...]}}
 Bild ist eine Zahl (parts/elements/ZAHL.jpg), ein Pfad oder 0. Grundform fasst bedruckte und leicht geänderte Teile zusammen.
@@ -122,6 +123,12 @@ def main():
         (ziel / f"{i}.json").write_text(json.dumps(f, ensure_ascii=False, separators=(",", ":")), "utf-8")
     farben = {r["id"]: [FARBEN.get(r["name"], r["name"]), "#" + r["rgb"]] for r in lade("colors")}
     (ziel / "farben.json").write_text(json.dumps({"farben": farben, "arten": ARTEN}, ensure_ascii=False, separators=(",", ":")), "utf-8")
+    da = {tuple(x[:2]) for f in faecher for x in f["p"]}
+    elemente = defaultdict(lambda: defaultdict(list))
+    for r in lade("elements"):
+        if (r["part_num"], int(r["color_id"])) in da and r["element_id"].isdigit():
+            elemente[r["part_num"]][r["color_id"]].append(int(r["element_id"]))
+    (ziel / "elemente.json").write_text(json.dumps(elemente, separators=(",", ":")), "utf-8")
     print(sum(len(f["s"]) for f in faecher), "Sets,", sum(p.stat().st_size for p in ziel.glob("*.json")) // 1024, "KB in", len(faecher), "Fächern")
 
 

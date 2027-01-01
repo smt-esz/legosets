@@ -3,7 +3,7 @@ import * as pdfjs from "./pdfjs/pdf.js";
 pdfjs.GlobalWorkerOptions.workerSrc = new URL("./pdfjs/pdf.worker.js", import.meta.url).href;
 
 /* Liest das Heft häppchenweise aus der gespeicherten Datei. Manche haben über 180 MB. */
-class Haeppchen extends pdfjs.PDFDataRangeTransport {
+export class Haeppchen extends pdfjs.PDFDataRangeTransport {
   constructor(datei, anfang) { super(datei.size, anfang); this.datei = datei; }
   requestDataRange(von, bis) {
     this.datei.slice(von, bis).arrayBuffer().then(a => this.onDataRange(von, new Uint8Array(a)), () => this.beiFehler?.());
@@ -13,16 +13,25 @@ class Haeppchen extends pdfjs.PDFDataRangeTransport {
 const ruhig = matchMedia("(prefers-reduced-motion: reduce)");
 let offen = null;
 
-export async function aufschlagen({ datei, titel, seite, merken, melden }) {
+export async function aufschlagen({ datei, titel, seite, merken, melden, fehlt }) {
   if (offen) offen.zu();
   const d = document.createElement("dialog");
   d.className = "leser";
   d.setAttribute("aria-label", titel);
   d.innerHTML = `<div class="l-buehne"><p class="l-warten">Anleitung wird aufgeschlagen …</p></div>
-    <div class="l-leiste l-oben"><button data-l="zu">Schließen</button><b></b><button data-l="gross" aria-pressed="false">Größer</button></div>
-    <div class="l-leiste l-unten"><button data-l="zurueck" aria-label="Seite zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><input type="range" min="1" max="1" value="1" aria-label="Seite wählen"><output></output><button data-l="vor" aria-label="Seite vor"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>`;
+    <div class="l-leiste l-oben"><button data-l="zu">Schließen</button><b></b><button data-l="fehlt" aria-pressed="false">Hier fehlt was</button><button data-l="gross" aria-pressed="false">Größer</button></div>
+    <div class="l-leiste l-unten"><button data-l="zurueck" aria-label="Seite zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><input type="range" min="1" max="1" value="1" aria-label="Seite wählen"><output></output><button data-l="vor" aria-label="Seite vor"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+    <section class="l-fehlt" aria-label="Teile in diesem Schritt" hidden></section>`;
   document.body.append(d);
   d.querySelector("b").textContent = titel;
+  const feld = d.querySelector(".l-fehlt");
+  d.querySelector("[data-l=fehlt]").hidden = !fehlt;
+  function fehltAuf(an) {
+    feld.hidden = !an; d.classList.toggle("mit-teilen", an);
+    d.classList.toggle("nackt", an); // Die Leisten würden sonst den Kasten mit den Teilen verdecken
+    d.querySelector("[data-l=fehlt]").setAttribute("aria-pressed", an);
+    if (an) fehlt.zeigen(feld, n, () => fehltAuf(false)); else fehlt.zu();
+  }
   const buehne = d.firstElementChild, regler = d.querySelector("input"), anzeige = d.querySelector("output");
   let pdf = null, n = 1, blatt = null, lauf = 0, zu = false, sperre = null, z = 1, x = 0, y = 0, scharfUhr, groesseUhr;
   const fertig = new Map(); // Seite -> Promise<canvas>, nur die Nachbarn bleiben im Speicher
@@ -74,6 +83,7 @@ export async function aufschlagen({ datei, titel, seite, merken, melden }) {
     d.querySelector("[data-l=zurueck]").disabled = n === 1;
     d.querySelector("[data-l=vor]").disabled = n === pdf.numPages;
     merken(n, pdf.numPages);
+    if (!feld.hidden) fehlt.zeigen(feld, n);
     let c;
     try { c = await hole(nr); } catch { if (!zu && meiner === lauf) melden("Diese Seite ließ sich nicht anzeigen."); return; }
     if (zu || meiner !== lauf) return;
@@ -165,6 +175,7 @@ export async function aufschlagen({ datei, titel, seite, merken, melden }) {
     if (was === "zu") schliessen();
     if (was === "vor") blaettern(1);
     if (was === "zurueck") blaettern(-1);
+    if (was === "fehlt" && pdf) fehltAuf(feld.hidden);
     if (was === "gross" && blatt) z > 1 ? zuruecksetzen() : zoome(2);
   });
   regler.addEventListener("input", () => { anzeige.textContent = `${regler.value} von ${regler.max}`; });
@@ -186,7 +197,7 @@ export async function aufschlagen({ datei, titel, seite, merken, melden }) {
   /* ---------- Zu ---------- */
   function schliessen() {
     if (zu) return;
-    zu = true; offen = null;
+    zu = true; offen = null; fehlt?.zu();
     clearTimeout(scharfUhr); clearTimeout(groesseUhr); groesse.disconnect();
     document.removeEventListener("visibilitychange", sichtbar);
     sperre?.release().catch(() => {});

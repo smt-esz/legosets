@@ -24,9 +24,10 @@ Danach die PDFs laden und dem Nutzer im Chat schicken. Dateinamen: Setnummer, Un
 `python3 werkzeug/setliste.py` baut `sets.json` aus den Listen von Rebrickable neu. Danach immer `python3 werkzeug/teile.py` (Teilelisten in `teile/`) und `python3 werkzeug/ideen.py` (kleine Modelle, Auswahl und deutsche Namen in `werkzeug/ideen.txt`).
 
 ## Testen
-`node tests/start.js` prüft Start, Offline und Updates (eigener Server). `python3 -m http.server 8765` im Repo-Ordner, dann `node tests/smoke.js`. Optional ein Ordner für Bildschirmfotos als Argument. `node tests/teile.js` prüft Teile, Ideen und Album (eigener Server).
+`node tests/start.js` prüft Start, Offline und Updates (eigener Server). `python3 -m http.server 8765` im Repo-Ordner, dann `node tests/smoke.js`. Optional ein Ordner für Bildschirmfotos als Argument. `node tests/teile.js` prüft Teile, Ideen und Album (eigener Server). `PDFS=Ordner node tests/schritte.js` prüft „Hier fehlt was“ mit echten Heften.
 
 ## Technisches
+- „Hier fehlt was“ im Leser: `schritte.js` vergleicht auf dem iPad die Zeichnungen in den Schritten mit der Teileliste hinten im Heft. Geht ohne Zutun auch für neue Sets. Gemessen an elf Sets: bei zehn rund 82 bis 98 % der Teile erkannt, der Rest sind meist Figuren und Teile ohne Mengenangabe. 30692 und 6545 haben keine Liste, dort zeigt das Feld das ganze Set. Oberfläche dazu ist `fehltHelfer` in `teile.js`. Ändert sich die Erkennung, `SCHRITT_FASSUNG` erhöhen.
 - Bereiche: Sets in `app.js`, Teile und Ideen in `teile.js`, Album in `album.js`. Sie tragen sich in `bereiche` ein, `zeichnen()` ruft den offenen auf.
 - Teile sind frei, wenn ihr Set zerlegt ist. In der Kiste liegt alles gemischt, deshalb gibt es fehlende Teile nur je Teil und Farbe (`daten.weg`), nicht je Set.
 - `teile/*.json` steht nicht in der Dateiliste von `sw.js`. Die App holt nur die Fächer der eigenen Sets und legt den Auszug im Zwischenspeicher `teile-kiste` ab. Ändert sich das Format, `TEILE_FASSUNG` in `teile.js` erhöhen. `fach()` muss in Python und JavaScript gleich rechnen.

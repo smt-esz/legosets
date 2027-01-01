@@ -221,7 +221,32 @@ dialog.leser { position: fixed; inset: 0; width: 100%; height: 100%; max-width: 
 .l-leiste output { min-width: 104px; text-align: center; font: 500 16px var(--zahl); }
 .l-leiste :focus-visible { outline-color: var(--kiste); }
 .nackt .l-leiste { opacity: 0; pointer-events: none; visibility: hidden; }
-dialog.leser #meldung { bottom: calc(84px + env(safe-area-inset-bottom)); }
+.l-leiste button[aria-pressed=true] { background: var(--kiste); color: var(--tinte); }
+.l-leiste button[hidden] { display: none; }
+/* Das Feld verkleinert die Seite, statt sie zu verdecken */
+.l-fehlt { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--feld) + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; padding: 12px 0 calc(12px + env(safe-area-inset-bottom)); background: var(--bg); box-shadow: 0 -1px 0 var(--linie); }
+.l-fehlt[hidden] { display: none; }
+dialog.leser { --feld: 262px; }
+.mit-teilen .l-buehne { bottom: calc(var(--feld) + env(safe-area-inset-bottom)); }
+.mit-teilen .l-unten { bottom: calc(var(--feld) + 12px + env(safe-area-inset-bottom)); }
+.l-kopf { display: flex; align-items: center; gap: 12px; padding: 0 18px; min-height: 44px; }
+.l-kopf h3 { flex: 1; font-size: 20px; }
+.l-kopf span { color: var(--leise); font-size: 15px; }
+.l-kopf button { min-height: 44px; padding: 0 16px; border: 1px solid var(--linie); border-radius: 12px; background: var(--flaeche); font-weight: 600; }
+.l-kopf [data-fertig] { background: var(--tinte); border-color: var(--tinte); color: #fff; }
+.steine { flex: 1; min-height: 0; display: flex; gap: 10px; padding: 0 18px; overflow-x: auto; overscroll-behavior: contain; }
+.steine > p { align-self: center; max-width: 240px; flex: none; }
+.stein { position: relative; flex: none; width: 148px; border-radius: var(--radius); background: var(--flaeche); border: 2px solid transparent; overflow: hidden; content-visibility: auto; contain-intrinsic-size: 148px 180px; }
+.stein > button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; height: 100%; padding: 8px 10px; border: 0; background: none; text-align: left; }
+.stein img { align-self: center; width: 100%; height: 62px; object-fit: contain; }
+.stein b { font: 700 16px var(--zahl); }
+.stein > button > span { font-size: 14px; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.stein small { margin-top: auto; font-size: 13px; color: var(--leise); }
+.stein.fehlend { border-color: var(--rot); }
+.wegzahl { position: absolute; bottom: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; padding-left: 10px; background: var(--rot); color: #fff; font-size: 14px; font-weight: 600; }
+.wegzahl button { width: 48px; height: 44px; border: 0; background: none; color: #fff; font-size: 22px; }
+dialog.mit-teilen #meldung { bottom: calc(var(--feld) + 84px + env(safe-area-inset-bottom)); }
+dialog.leser:not(.mit-teilen) #meldung { bottom: calc(84px + env(safe-area-inset-bottom)); }
 
 /* Hochformat und Handy: die Kiste rutscht nach oben */
 @media (max-width: 900px) {
