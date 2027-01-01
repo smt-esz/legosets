@@ -5,7 +5,7 @@ Hauptgerät ist ein iPad im Querformat. Ausgeliefert über GitHub Pages von `mai
 
 ## Regeln
 - Das Repo ist öffentlich. Keine Namen, Notizen oder Sicherungsdateien hineinlegen. In `links.json` stehen nur Setnummern, Namen und Adressen.
-- Nie Anleitungs-PDFs ins Repo oder in den Zwischenspeicher legen, nur verlinken (Lego Fair Play).
+- Nie Anleitungs-PDFs ins Repo legen (Lego Fair Play). Sie werden auf dem iPad eingelesen und bleiben dort (IndexedDB `kiste-pdf`).
 - App-Texte auf Deutsch, direkt, ohne Floskeln, Gedankenstriche und Ausrufezeichen.
 - Daten liegen in `localStorage` unter `kiste_v1`. Schlüssel nicht umbenennen, bei Formatänderungen `putzen()` erweitern.
 - Bei jeder Auslieferung, auch nur für `links.json`, die Version in `app.js` und `sw.js` gleich hochzählen. Die App lädt nie von allein neu.
@@ -22,5 +22,7 @@ Nummern ohne Treffer dem Nutzer nennen, nichts raten.
 `python3 -m http.server 8765` im Repo-Ordner, dann `node tests/smoke.js`. Optional ein Ordner für Bildschirmfotos als Argument.
 
 ## Technisches
-- lego.com und der PDF-Server erlauben weder CORS noch iframes. PDFs lassen sich also nur als Link öffnen.
+- lego.com und der PDF-Server erlauben weder CORS noch iframes. Die App kann PDFs also nicht selbst holen, man sichert sie in „Dateien“ und liest sie ein.
+- Eingelesene PDFs findet die App über den Dateinamen: gleicher Name wie in `links.json` oder Setnummer vorn.
+- `leser.js` ist der Reader, `pdfjs/` ist pdfjs-dist 6.5.438 (legacy, Apache 2.0), nur umbenannt. Das Display hält die Wake Lock API wach.
 - Idee für später: Aufbewahrungsort, falls es mehr als eine Kiste wird.

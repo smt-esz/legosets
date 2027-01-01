@@ -1,8 +1,9 @@
 "use strict";
 /* Kiste: eigene Sets mit Zustand und Link zur Bauanleitung.
    Die eigene Liste liegt nur auf dem Gerät (localStorage, Schlüssel kiste_v1).
+   Eingelesene Anleitungen liegen ebenfalls nur auf dem Gerät (IndexedDB, kiste-pdf).
    sets.json  = Setliste von Rebrickable, links.json = von Hand geholte PDF-Adressen bei Lego. */
-const APP_VERSION = "1.0.0";
+const APP_VERSION = "1.1.0";
 const SCHLUESSEL = "kiste_v1";
 const BILDER = "kiste-bilder";
 const $ = id => document.getElementById(id);
@@ -52,21 +53,132 @@ const name = s => s.eigen || links[basis(s.nr)]?.name || s.name;
 const legoSeite = nr => "https://www.lego.com/de-de/service/building-instructions/" + encodeURIComponent(basis(nr));
 const bildUrl = (nr, bild, gross) => bild ? `https://cdn.rebrickable.com/media/thumbs/sets/${encodeURIComponent(nr)}/${bild}.jpg/${gross ? "1000x800p" : "250x250p"}.jpg` : "";
 
-/* Was beim Antippen passiert: eigener Link, sonst PDF, sonst Auswahl, sonst die Lego-Seite */
-function anleitung(s) {
-  if (s.link) return { url: s.link };
-  const pdf = links[basis(s.nr)]?.pdf || [];
-  const hefte = pdf.filter(p => !p.z);
-  if (hefte.length === 1) return { url: hefte[0].u };
-  if (pdf.length) return { auswahl: true };
-  return { url: legoSeite(s.nr), seite: true };
+/* ---------- Gespeicherte Anleitungen ----------
+   "hefte" hält die Angaben je Heft, "dateien" die PDF selbst. Getrennt, damit die Übersicht nie große Dateien anfasst. */
+let hefte = [];
+let dbVersprechen = null;
+function db() {
+  return dbVersprechen ||= new Promise((ja, nein) => {
+    const a = indexedDB.open("kiste-pdf", 1);
+    a.onupgradeneeded = () => { a.result.createObjectStore("hefte", { keyPath: "id" }); a.result.createObjectStore("dateien"); };
+    a.onsuccess = () => { a.result.onclose = () => { dbVersprechen = null; }; ja(a.result); };
+    a.onerror = () => { dbVersprechen = null; nein(a.error); };
+  });
+}
+async function tx(modus, tun) {
+  const d = await db();
+  return new Promise((ja, nein) => {
+    const t = d.transaction(["hefte", "dateien"], modus), a = tun(t.objectStore("hefte"), t.objectStore("dateien"));
+    t.oncomplete = () => ja(a?.result);
+    t.onerror = t.onabort = () => nein(t.error || a?.error);
+  });
+}
+const hefteLaden = async () => { hefte = await tx("readonly", h => h.getAll()); };
+const heftWeg = id => tx("readwrite", (h, f) => { h.delete(id); f.delete(id); });
+const mb = b => b >= 1e9 ? (b / 1e9).toLocaleString("de-DE", { maximumFractionDigits: 1 }) + " GB" : Math.max(1, Math.round(b / 1e6)) + " MB";
+const dateiname = u => { const n = u.split("/").pop(); try { return decodeURIComponent(n); } catch { return n; } };
+/* "6424845 (1).pdf" und "6424845 2.pdf" sind dasselbe Heft wie "6424845.pdf" */
+const kern = n => n.toLowerCase().replace(/\.pdf$/, "").replace(/(\s*\(\d+\)|\s+\d)$/, "").replace(/[^a-z0-9]+/g, "");
+
+/* Alle Hefte eines Sets: bekannte Adressen und gespeicherte Dateien zusammengeführt */
+function hefteVon(s) {
+  const pdf = links[basis(s.nr)]?.pdf || [], mein = hefte.filter(h => h.nr === s.nr), benutzt = new Set();
+  const haupt = pdf.filter(p => !p.z).length;
+  let h = 0, z = 0;
+  const aus = pdf.map(p => {
+    const da = mein.find(m => kern(m.datei) === kern(dateiname(p.u)));
+    if (da) benutzt.add(da.id);
+    return { titel: p.z ? "Zusatzheft " + ++z : haupt > 1 ? "Bauanleitung " + ++h : "Bauanleitung", zusatz: p.z, url: p.u, heft: da };
+  });
+  const rest = mein.filter(m => !benutzt.has(m.id));
+  return [...aus, ...rest.map((m, i) => ({ titel: pdf.length ? m.datei.replace(/\.pdf$/i, "") : rest.length > 1 ? "Bauanleitung " + (i + 1) : "Bauanleitung", zusatz: false, heft: m }))];
+}
+/* Zu welchem Set gehört eine Datei? Erst über die bekannten Adressen, dann über eine Setnummer vorn im Namen */
+function setZuDatei(name) {
+  const k = kern(name);
+  const nr = Object.keys(links).find(n => links[n].pdf.some(p => kern(dateiname(p.u)) === k)) || name.match(/^(\d{3,7})(?=[_\s.-])/)?.[1];
+  return nr ? daten.sets.find(s => basis(s.nr) === nr) : undefined;
+}
+async function heftSpeichern(nr, datei) {
+  const id = nr + "/" + kern(datei.name), alt = hefte.find(h => h.id === id);
+  const heft = { id, nr, datei: datei.name, groesse: datei.size, seite: alt?.seite || 1, seiten: alt?.seiten || 0, seit: Date.now() };
+  // Kopie anlegen, damit nichts mehr an der Datei hängt, die man ausgewählt hat
+  const kopie = new Blob([await datei.arrayBuffer()], { type: "application/pdf" });
+  await tx("readwrite", (h, f) => { h.put(heft); f.put(kopie, id); });
+  hefte = [...hefte.filter(h => h.id !== id), heft];
+}
+let liest = false;
+async function einlesen(dateien, zielNr) {
+  if (liest || !dateien.length) return;
+  liest = true;
+  const offen = [], schlecht = [];
+  let gut = 0, voll = false;
+  try {
+    for (const [i, f] of dateien.entries()) {
+      melden(`Anleitung ${i + 1} von ${dateien.length} wird gespeichert …`, "", null, 600000);
+      const anfang = await f.slice(0, 1024).text().catch(() => "");
+      if (!anfang.includes("%PDF-")) { schlecht.push(f.name); continue; }
+      // Kennt die App die Datei, gewinnt das richtige Set, auch wenn man gerade bei einem anderen ist
+      const nr = setZuDatei(f.name)?.nr || zielNr;
+      if (!nr) { offen.push(f); continue; }
+      try { await heftSpeichern(nr, f); gut++; }
+      catch (e) { console.warn(e); voll = e?.name === "QuotaExceededError"; schlecht.push(f.name); if (voll) break; }
+    }
+  } finally { liest = false; }
+  navigator.storage?.persist?.();
+  zeichnen();
+  if (offen.length) zuordnen(offen);
+  else if (zielNr && daten.sets.some(s => s.nr === zielNr)) hefteBlatt(zielNr);
+  else if (blatt.open) sichernBlatt();
+  melden(voll ? "Der Speicher auf dem iPad reicht nicht für alle Anleitungen." : schlecht.length ? `${gut} gespeichert. Ging nicht: ${schlecht.join(", ")}` : gut ? `${gut} ${gut === 1 ? "Anleitung" : "Anleitungen"} gespeichert.` : "Bei diesen Dateien fehlt noch das Set.", "", null, 5000);
+}
+function zuordnen(dateien) {
+  const wahl = [...daten.sets].sort((a, b) => name(a).localeCompare(name(b), "de")).map(s => `<option value="${esc(s.nr)}">${esc(name(s))}, ${esc(kurz(s.nr))}</option>`).join("");
+  blattAuf("Wozu gehört das?", daten.sets.length ? `<p>Am Dateinamen war kein Set zu erkennen.</p>${dateien.map((f, i) => `<div class="feld"><label for="z-${i}">${esc(f.name)}, ${mb(f.size)}</label><select id="z-${i}"><option value="">Nicht speichern</option>${wahl}</select></div>`).join("")}<div class="reihe"><button class="knopf haupt" id="z-ok">Speichern</button></div>` : `<p>Trag zuerst das Set ein, dann lies die Anleitung ein.</p>`);
+  if ($("z-ok")) $("z-ok").onclick = async () => {
+    const plan = dateien.map((f, i) => [f, $("z-" + i).value]).filter(p => p[1]);
+    $("z-ok").disabled = true;
+    let gut = 0;
+    for (const [f, nr] of plan) { try { await heftSpeichern(nr, f); gut++; } catch (e) { console.warn(e); } }
+    blatt.close();
+    melden(gut < plan.length ? "Nicht alles ließ sich speichern. Ist auf dem iPad noch Platz?" : `${gut} ${gut === 1 ? "Anleitung" : "Anleitungen"} gespeichert.`);
+  };
+}
+let pdfZiel = null;
+function pdfWaehlen(nr) { pdfZiel = nr; $("pdf").click(); }
+
+async function lesen(id) {
+  const h = hefte.find(x => x.id === id), s = h && daten.sets.find(x => x.nr === h.nr);
+  if (!h) return;
+  let datei, modul;
+  try { datei = await tx("readonly", (_, f) => f.get(id)); modul = await import("./leser.js"); }
+  catch (e) { console.warn(e); return melden("Der Leser ließ sich nicht starten."); }
+  if (!datei) return melden("Die Datei fehlt. Lies die PDF bitte noch mal ein.");
+  modul.aufschlagen({
+    datei, seite: h.seite, melden,
+    titel: s ? name(s) + (hefteVon(s).length > 1 ? ", " + hefteVon(s).find(x => x.heft?.id === id)?.titel : "") : h.datei,
+    merken: (seite, seiten) => { h.seite = seite; h.seiten = seiten; tx("readwrite", st => st.put(h)).catch(() => {}); }
+  });
+}
+document.addEventListener("leser-zu", () => { const f = blatt.querySelector("[data-hefte]"); if (f) f.innerHTML = hefteHtml(daten.sets.find(s => s.nr === f.dataset.hefte)); });
+
+/* Antippen: genau ein Heft gespeichert, dann gleich aufschlagen. Sonst die Auswahl. */
+function antippen(nr) {
+  const s = daten.sets.find(x => x.nr === nr), da = hefteVon(s).filter(h => h.heft && !h.zusatz), haupt = hefteVon(s).filter(h => !h.zusatz);
+  if (da.length === 1 && haupt.length === 1) return lesen(da[0].heft.id);
+  hefteBlatt(nr);
 }
 function hefteHtml(s) {
-  const pdf = links[basis(s.nr)]?.pdf || [];
-  let h = 0, z = 0;
-  const haupt = pdf.filter(p => !p.z).length;
-  const zeile = (u, t, k = "") => `<a class="${k}" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}<span>öffnen</span></a>`;
-  return `<div class="hefte">${s.link ? zeile(s.link, "Eigener Link") : ""}${pdf.map(p => p.z ? zeile(p.u, "Zusatzheft " + ++z, "zusatz") : zeile(p.u, haupt > 1 ? "Bauanleitung " + ++h : "Bauanleitung")).join("")}${zeile(legoSeite(s.nr), pdf.length ? "Seite bei Lego" : "Anleitung bei Lego suchen", pdf.length ? "zusatz" : "")}</div>`;
+  const alle = hefteVon(s), da = alle.filter(h => h.heft), fern = alle.filter(h => !h.heft);
+  const zeile = (u, t, k = "") => `<a class="${k}" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}<span>Im Netz ansehen</span></a>`;
+  return `${da.length ? `<div class="hefte">${da.map(h => `<div class="heft"><button data-lesen="${esc(h.heft.id)}"><span>${esc(h.titel)}<small>${h.heft.seiten && h.heft.seite > 1 ? `Seite ${h.heft.seite} von ${h.heft.seiten}` : mb(h.heft.groesse)}</small></span><em>${h.heft.seite > 1 ? "Weiterbauen" : "Aufschlagen"}</em></button><button class="heft-weg" data-heft-weg="${esc(h.heft.id)}" aria-label="${esc(h.titel)} vom iPad löschen"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button></div>`).join("")}</div>` : ""}
+    ${da.length && !fern.some(h => !h.zusatz) ? "" : `<ol class="weg"><li>Anleitung unten antippen, sie öffnet sich bei Lego.</li><li>Dort auf Teilen, dann „In Dateien sichern“.</li><li>Zurück in der Kiste die PDF einlesen.</li></ol>`}
+    <div class="hefte">${s.link ? zeile(s.link, "Eigener Link") : ""}${fern.map(h => zeile(h.url, h.titel, h.zusatz ? "zusatz" : "")).join("")}${zeile(legoSeite(s.nr), alle.some(h => h.url) ? "Seite bei Lego" : "Anleitung bei Lego suchen", alle.some(h => h.url) ? "zusatz" : "")}</div>
+    <div class="reihe"><button class="knopf ${da.length ? "" : "haupt"}" data-pdf="${esc(s.nr)}">PDF einlesen</button></div>`;
+}
+function hefteBlatt(nr) {
+  const s = daten.sets.find(x => x.nr === nr);
+  blattAuf(name(s), `<div class="hefteblatt" data-hefte="${esc(s.nr)}">${hefteHtml(s)}</div>`);
 }
 
 /* ---------- Übersicht ---------- */
@@ -74,7 +186,8 @@ const ZUSTAND = {
   alle: ["Alle Sets", () => true],
   aufgebaut: ["Aufgebaut", s => s.zustand === "aufgebaut"],
   zerlegt: ["Zerlegt", s => s.zustand === "zerlegt"],
-  fehlt: ["Teile fehlen", s => s.fehlt]
+  fehlt: ["Teile fehlen", s => s.fehlt],
+  ohne: ["Ohne Anleitung", s => !hefte.some(h => h.nr === s.nr)]
 };
 function passt(s) {
   if (!ansicht.suche) return true;
@@ -111,12 +224,11 @@ function zeichnen() {
   standZeigen();
 }
 function karte(s) {
-  const a = anleitung(s);
-  const ziel = a.auswahl ? `href="#" role="button" data-auswahl` : `href="${esc(a.url)}" target="_blank" rel="noopener noreferrer"`;
+  const da = hefte.some(h => h.nr === s.nr);
   const info = [`<b>${esc(kurz(s.nr))}</b>`, s.jahr || "", s.teile ? zahl(s.teile) + " Teile" : ""].filter(Boolean).join(", ");
   return `<article class="karte ${s.zustand}" data-nr="${esc(s.nr)}">
-    <a ${ziel} aria-label="Bauanleitung ${esc(name(s))} öffnen">
-      <div class="bild">${s.bild ? `<img src="${esc(bildUrl(s.nr, s.bild, true))}" alt="" loading="lazy" decoding="async">` : "Kein Bild"}</div>
+    <a href="#" role="button" data-auf aria-label="Bauanleitung ${esc(name(s))} öffnen${da ? ", auf dem iPad gespeichert" : ""}">
+      <div class="bild">${s.bild ? `<img src="${esc(bildUrl(s.nr, s.bild, true))}" alt="" loading="lazy" decoding="async">` : "Kein Bild"}</div>${da ? `<span class="buch" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2zM12 6v14"/></svg></span>` : ""}
       <h3>${esc(name(s))}</h3>
       <p class="daten">${info}${s.anzahl > 1 ? `, ${s.anzahl} Stück` : ""}</p>
       <div class="fuss"><span class="z">${s.zustand === "aufgebaut" ? "Aufgebaut" : "Zerlegt"}</span>${s.fehlt ? `<span class="f">Teile fehlen</span>` : ""}</div>
@@ -145,15 +257,15 @@ blatt.addEventListener("click", e => { if (e.target === blatt || e.target.closes
 blatt.addEventListener("close", () => { document.body.append($("meldung")); blatt.innerHTML = ""; zeichnen(); });
 
 let meldUhr;
-function melden(text, knopf, tun) {
+function melden(text, knopf, tun, dauer) {
   const m = $("meldung");
   // In einem offenen Blatt muss die Meldung mit hinein, sonst liegt sie dahinter
-  (blatt.open ? blatt : document.body).append(m);
+  (document.querySelector("dialog.leser[open]") || (blatt.open ? blatt : document.body)).append(m);
   m.innerHTML = `<span>${esc(text)}</span>${knopf ? `<button>${esc(knopf)}</button>` : ""}`;
   if (knopf) m.querySelector("button").onclick = () => { m.hidden = true; tun(); };
   m.hidden = false;
   clearTimeout(meldUhr);
-  meldUhr = setTimeout(() => { m.hidden = true; }, knopf ? 8000 : 3500);
+  meldUhr = setTimeout(() => { m.hidden = true; }, dauer || (knopf ? 8000 : 3500));
 }
 
 /* ---------- Hinzufügen ---------- */
@@ -246,8 +358,8 @@ function bearbeiten(nr) {
     <div class="feld"><span>Zustand</span><div class="wahl" id="e-zustand"><button data-z="zerlegt">Zerlegt</button><button data-z="aufgebaut">Aufgebaut</button></div>
       <label class="haken"><input type="checkbox" id="e-fehlt" ${s.fehlt ? "checked" : ""}>Es fehlen Teile</label></div>
     <div class="feld"><label for="e-notiz">Notiz</label><textarea id="e-notiz" placeholder="z. B. welche Teile fehlen">${esc(s.notiz)}</textarea></div>
-    <div class="feld"><span>Anleitung</span><div id="e-hefte">${hefteHtml(s)}</div></div>
-    <div class="feld"><label for="e-link">Eigener Link zur Anleitung</label><input id="e-link" type="url" inputmode="url" autocapitalize="off" autocorrect="off" value="${esc(s.link)}" placeholder="https://"><p class="klein" id="e-link-info">Hat Vorrang vor allem anderen und öffnet sich beim Antippen der Kachel.</p></div>
+    <div class="feld"><span>Anleitung</span><div id="e-hefte" class="hefteblatt" data-hefte="${esc(s.nr)}">${hefteHtml(s)}</div></div>
+    <div class="feld"><label for="e-link">Eigener Link zur Anleitung</label><input id="e-link" type="url" inputmode="url" autocapitalize="off" autocorrect="off" value="${esc(s.link)}" placeholder="https://"><p class="klein" id="e-link-info">Falls Lego nichts hat. Steht dann bei den Anleitungen ganz oben.</p></div>
     <div class="feld"><label for="e-name">Name</label><input id="e-name" value="${esc(s.eigen)}" placeholder="${esc(links[basis(s.nr)]?.name || s.name)}"></div>
     <div class="reihe"><div class="zahlrad" role="group" aria-label="Anzahl"><button data-n="-1" aria-label="Weniger">−</button><output id="e-anzahl">${s.anzahl}</output><button data-n="1" aria-label="Mehr">+</button><span>Stück</span></div>
       <button class="knopf weg rechts" id="e-weg">Aus der Kiste nehmen</button></div>`);
@@ -262,7 +374,7 @@ function bearbeiten(nr) {
     const roh = e.target.value.trim(), ok = sicherLink(roh);
     if (roh && !ok) { $("e-link-info").textContent = "Das ist noch keine vollständige Adresse. Sie beginnt mit https://"; return; }
     s.link = ok; speichern(false);
-    $("e-link-info").textContent = ok ? "Gespeichert. Die Kachel öffnet jetzt diesen Link." : "Ohne eigenen Link nimmt die App die Anleitung von Lego.";
+    $("e-link-info").textContent = ok ? "Gespeichert." : "Falls Lego nichts hat.";
     $("e-hefte").innerHTML = hefteHtml(s);
   };
   $("e-link").onchange = () => speichern();
@@ -270,6 +382,12 @@ function bearbeiten(nr) {
   $("e-weg").onclick = () => {
     const platz = daten.sets.indexOf(s);
     daten.sets.splice(platz, 1); speichern(); blatt.close();
+    // Die Anleitungen gehen erst mit, wenn Rückgängig nicht mehr da ist
+    setTimeout(async () => {
+      if (daten.sets.some(x => x.nr === s.nr)) return;
+      for (const h of hefte.filter(h => h.nr === s.nr)) await heftWeg(h.id).catch(() => {});
+      hefte = hefte.filter(h => h.nr !== s.nr);
+    }, 9000);
     melden(`${name(s)} ist raus.`, "Rückgängig", () => { daten.sets.splice(platz, 0, s); speichern(); zeichnen(); });
   };
 }
@@ -280,6 +398,8 @@ function sichernBlatt() {
   blattAuf("Sichern und Export", `
     <div class="block"><h3>Sicherung</h3><p class="klein">Eine Datei mit allen Sets, Zuständen und Notizen. Am besten in „Dateien“ auf iCloud Drive ablegen, dann übersteht sie auch ein neues iPad.</p>
       <div class="reihe"><button class="knopf haupt" id="s-aus">Sicherung speichern</button><button class="knopf" id="s-ein">Sicherung einlesen</button></div></div>
+    <div class="block"><h3>Anleitungen auf dem iPad</h3><p class="klein">${hefte.length ? `${hefte.length} ${hefte.length === 1 ? "Heft" : "Hefte"}, ${mb(hefte.reduce((n, h) => n + h.groesse, 0))}. ` : ""}Du kannst mehrere PDFs auf einmal auswählen. Kennt die App die Datei, sortiert sie sie selbst zum Set. In der Sicherung sind die PDFs nicht drin, lass sie deshalb auch in „Dateien“ liegen.</p>
+      <div class="reihe"><button class="knopf" data-pdf="">PDFs einlesen</button></div></div>
     <div class="block"><h3>Nummern für Claude</h3><p class="klein">${daten.sets.length ? `${daten.sets.length} Nummern${ohne ? `, davon ${ohne} noch ohne direkten Link` : ", alle schon mit direktem Link"}. In den Chat einfügen, dann kommen deutsche Namen und direkte Links mit der nächsten Version.` : "Sobald Sets in der Kiste sind, kannst du hier alle Nummern auf einmal kopieren."}</p>
       <div class="reihe"><button class="knopf" id="s-nummern" ${daten.sets.length ? "" : "disabled"}>Nummern kopieren</button></div></div>
     <p class="klein">Version ${APP_VERSION}. Setdaten und Bilder: Rebrickable. Anleitungen: Lego. Diese App ist privat und wurde von der LEGO Gruppe weder genehmigt noch gesponsert.</p>`);
@@ -314,20 +434,21 @@ $("datei").onchange = async e => {
     if (d.typ !== "kiste-sicherung" || !Array.isArray(d.sets)) throw 0;
     neu = [...new Map(d.sets.map(putzen).filter(Boolean).map(s => [s.nr, s])).values()];
   } catch { return melden("Das ist keine Sicherung aus dieser App."); }
-  const einlesen = ersetzen => {
+  const uebernehmen = ersetzen => {
     const vorher = daten.sets;
     const inDatei = new Set(neu.map(s => s.nr));
     daten.sets = ersetzen ? neu : [...vorher.filter(s => !inDatei.has(s.nr)), ...neu];
     speichern(); bilderHolen(); blatt.close(); zeichnen();
     melden(`${neu.length} Sets eingelesen.`, "Rückgängig", () => { daten.sets = vorher; speichern(); zeichnen(); });
   };
-  if (!daten.sets.length) return einlesen(true);
+  if (!daten.sets.length) return uebernehmen(true);
   blattAuf("Sicherung einlesen", `<p>In der Datei stehen ${neu.length} Sets, in der Kiste liegen gerade ${daten.sets.length}.</p>
     <p>Beim Ergänzen bleibt alles da. Kommt ein Set in beiden vor, gilt der Stand aus der Datei. Beim Ersetzen zählt nur noch die Datei.</p>
     <div class="reihe"><button class="knopf haupt" id="i-dazu">Ergänzen</button><button class="knopf weg" id="i-neu">Ersetzen</button></div>`);
-  $("i-dazu").onclick = () => einlesen(false);
-  $("i-neu").onclick = () => einlesen(true);
+  $("i-dazu").onclick = () => uebernehmen(false);
+  $("i-neu").onclick = () => uebernehmen(true);
 };
+$("pdf").onchange = e => { const f = [...e.target.files]; e.target.value = ""; einlesen(f, pdfZiel); };
 async function nummern() {
   const text = "KISTE-NUMMERN v1\n" + daten.sets.map(s => `${s.nr} ${s.name}`).join("\n");
   try { await navigator.clipboard.writeText(text); melden("Kopiert. Jetzt im Chat einfügen."); }
@@ -357,7 +478,16 @@ async function bilderHolen() {
 document.addEventListener("click", e => {
   const t = e.target, nr = t.closest("[data-nr]")?.dataset.nr;
   if (t.closest("[data-mehr]")) return bearbeiten(nr);
-  if (t.closest("[data-auswahl]")) { e.preventDefault(); const s = daten.sets.find(x => x.nr === nr); return blattAuf(name(s), hefteHtml(s)); }
+  if (t.closest("[data-auf]")) { e.preventDefault(); return antippen(nr); }
+  const l = t.closest("[data-lesen]"), hw = t.closest("[data-heft-weg]"), pd = t.closest("[data-pdf]");
+  if (l) return lesen(l.dataset.lesen);
+  if (pd) return pdfWaehlen(pd.dataset.pdf || null);
+  if (hw) {
+    const id = hw.dataset.heftWeg, h = hefte.find(x => x.id === id), feld = hw.closest("[data-hefte]"), zeigen = () => { feld.innerHTML = hefteHtml(daten.sets.find(s => s.nr === h.nr)); };
+    hefte = hefte.filter(x => x !== h); zeigen();
+    const uhr = setTimeout(() => heftWeg(id).catch(() => {}), 9000);
+    return melden("Anleitung vom iPad gelöscht.", "Rückgängig", () => { clearTimeout(uhr); hefte.push(h); if (feld.isConnected) zeigen(); else zeichnen(); });
+  }
   if (t.closest("[data-neu]")) return hinzufuegen();
   if (t.closest("[data-zurueck]")) { Object.assign(ansicht, { zustand: "alle", thema: "", suche: "" }); $("suche").value = ""; return zeichnen(); }
   const z = t.closest("[data-zustand]"), th = t.closest("[data-thema]");
@@ -393,3 +523,4 @@ if (gemerkt && [...$("sort").options].some(o => o.value === gemerkt)) $("sort").
 zeichnen();
 fetch("links.json").then(r => r.ok ? r.json() : {}).then(d => { links = d; if (!blatt.open) zeichnen(); }).catch(() => {});
 bilderHolen();
+hefteLaden().then(() => { if (!blatt.open) zeichnen(); }, () => melden("Die gespeicherten Anleitungen ließen sich nicht laden."));

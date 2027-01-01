@@ -7,7 +7,7 @@
 <meta name="description" content="Welche Sets in der Kiste liegen, mit Link zur Bauanleitung">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://cdn.rebrickable.com; connect-src 'self' https://cdn.rebrickable.com; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://cdn.rebrickable.com; connect-src 'self' https://cdn.rebrickable.com; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#F4F3EE">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -55,6 +55,7 @@
 </main>
 <dialog id="blatt" aria-labelledby="blatt-titel"></dialog>
 <div id="meldung" role="status" hidden></div>
+<input id="pdf" type="file" accept=".pdf,application/pdf" multiple hidden>
 <input id="datei" type="file" accept=".json,application/json" hidden>
 <script src="app.js"></script>
 </body>

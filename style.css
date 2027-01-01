@@ -78,6 +78,8 @@ select { min-height: 46px; padding: 0 10px; border: 1.5px solid var(--linie); bo
 .karte > a { display: flex; flex-direction: column; flex: 1; color: inherit; text-decoration: none; border-radius: inherit; }
 .bild { aspect-ratio: 4 / 3; margin: 10px 10px 0; display: grid; place-items: center; overflow: hidden; color: #767973; font-size: 14px; }
 .bild img { width: 100%; height: 100%; object-fit: contain; }
+.buch { position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 9px; background: var(--kiste); }
+.buch svg { width: 20px; height: 20px; stroke-width: 2; }
 .karte h3 { font-size: 19px; line-height: 1.12; padding: 10px 14px 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .daten { padding: 5px 14px 0; color: var(--leise); font-size: 14px; }
 .daten b { font-family: var(--zahl); font-weight: 500; color: var(--tinte); }
@@ -108,14 +110,22 @@ dialog::backdrop { background: rgba(23,25,22,.5); }
 .feld textarea { min-height: 84px; padding: 12px 14px; resize: vertical; }
 .feld.gross input { min-height: 60px; font: 500 26px var(--zahl); }
 .treffer { display: grid; gap: 8px; min-height: 250px; align-content: start; }
-.treffer button, .hefte a { display: grid; grid-template-columns: 76px 1fr auto; align-items: center; gap: 14px; width: 100%; min-height: 72px; padding: 6px 16px 6px 8px; border: 0; border-radius: var(--radius); background: var(--flaeche); color: inherit; text-align: left; text-decoration: none; }
+.treffer button, .hefte a, .heft > button:first-child { display: grid; grid-template-columns: 76px 1fr auto; align-items: center; gap: 14px; width: 100%; min-height: 72px; padding: 6px 16px 6px 8px; border: 0; border-radius: var(--radius); background: var(--flaeche); color: inherit; text-align: left; text-decoration: none; }
 .treffer img, .treffer i { width: 76px; height: 58px; object-fit: contain; }
 .treffer b, .treffer small { display: block; }
 .treffer small { color: var(--leise); font-size: 14px; }
 .treffer em { font-style: normal; font-weight: 600; }
 .treffer .da em { color: var(--gruen); }
 .hefte { display: grid; gap: 8px; }
-.hefte a { grid-template-columns: 1fr auto; min-height: 56px; padding: 0 16px; font-weight: 600; }
+.hefte a, .heft > button:first-child { grid-template-columns: 1fr auto; min-height: 56px; padding: 0 16px; font-weight: 600; }
+.hefte a span { font-weight: 400; color: var(--leise); font-size: 15px; }
+.hefteblatt { display: grid; gap: 14px; }
+.heft { display: flex; gap: 6px; }
+.heft > button:first-child { background: var(--kiste); min-height: 68px; }
+.heft small { display: block; font-weight: 400; font-size: 14px; color: var(--kiste-leise); }
+.heft em { font-style: normal; }
+.heft-weg { flex: none; width: 52px; display: grid; place-items: center; border: 0; border-radius: var(--radius); background: var(--flaeche); color: var(--leise); }
+.weg { margin: 0; padding-left: 22px; display: grid; gap: 4px; color: var(--leise); font-size: 15px; font-weight: 400; }
 .hefte a.zusatz { font-weight: 400; }
 .reihe { display: flex; flex-wrap: wrap; gap: 10px; }
 .reihe .rechts { margin-left: auto; }
@@ -132,6 +142,24 @@ dialog::backdrop { background: rgba(23,25,22,.5); }
 #meldung { position: fixed; z-index: 20; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 14px; max-width: calc(100vw - 32px); min-height: 52px; padding: 6px 8px 6px 20px; border: 0; margin: 0; inset-inline-end: auto; top: auto; border-radius: 14px; background: var(--tinte); color: #fff; }
 #meldung span { padding-right: 12px; }
 #meldung button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: var(--kiste); color: var(--tinte); font-weight: 600; }
+
+/* Leser */
+dialog.leser { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; border-radius: 0; background: #E9E8E1; overflow: hidden; animation: none; }
+.l-buehne { position: absolute; inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); display: grid; place-items: center; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.l-buehne > * { grid-area: 1 / 1; }
+.l-buehne canvas { background: #fff; will-change: transform; }
+.l-warten { color: var(--leise); }
+.l-leiste { position: absolute; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; width: min(760px, calc(100vw - 32px)); min-height: 56px; padding: 4px; border-radius: 16px; background: var(--tinte); color: #fff; transition: opacity .16s; }
+.l-oben { top: calc(12px + env(safe-area-inset-top)); }
+.l-unten { bottom: calc(12px + env(safe-area-inset-bottom)); }
+.l-leiste b { flex: 1; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.l-leiste button { min-width: 52px; min-height: 48px; padding: 0 14px; display: grid; place-items: center; border: 0; border-radius: 12px; background: #31342F; font-weight: 600; }
+.l-leiste button:disabled { opacity: .35; }
+.l-leiste input { flex: 1; min-width: 0; height: 48px; margin: 0 8px; accent-color: var(--kiste); }
+.l-leiste output { min-width: 104px; text-align: center; font: 500 16px var(--zahl); }
+.l-leiste :focus-visible { outline-color: var(--kiste); }
+.nackt .l-leiste { opacity: 0; pointer-events: none; visibility: hidden; }
+dialog.leser #meldung { bottom: calc(84px + env(safe-area-inset-bottom)); }
 
 /* Hochformat und Handy: die Kiste rutscht nach oben */
 @media (max-width: 900px) {
@@ -151,9 +179,11 @@ dialog::backdrop { background: rgba(23,25,22,.5); }
   .sort { font-size: 0; flex: 1; }
   .sort select { width: 100%; }
   .karten { grid-template-columns: 1fr 1fr; gap: 24px 12px; }
-  .karte h3 { font-size: 16px; }
+  .buch { position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 9px; background: var(--kiste); }
+.buch svg { width: 20px; height: 20px; stroke-width: 2; }
+.karte h3 { font-size: 16px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  dialog[open] { animation: auf .18s ease-out; }
+  dialog[open]:not(.leser) { animation: auf .18s ease-out; }
   @keyframes auf { from { opacity: 0; transform: translateY(10px); } }
 }
