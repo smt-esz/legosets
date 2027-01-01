@@ -12,7 +12,7 @@ server.listen(0, async () => {
     await p.goto(U);
     const sets = JSON.parse(fs.readFileSync(W + "/sets.json")).sets, meine = "42659 60461 40777 60486 30692 40812 11201 60491 60401 60450 71864 6545".split(" ").map((n, i) => { const s = sets.find(s => s[0] === n + "-1"); return { nr: s[0], name: s[1], jahr: s[2], thema: "Test", teile: s[4], bild: s[5], seit: 99 - i }; });
     await p.evaluate(s => localStorage.kiste_v1 = JSON.stringify({ sets: s }), [...meine, { nr: "99999123", name: "Selbst eingetragen" }]); await p.reload();
-    await p.waitForSelector("[data-umbau]"); await bild("sets"); await p.click('[data-umbau="40777-1"]'); assert.equal(await p.locator(".hefte a").count(), 3); await bild("umbau"); await p.click("[data-zu]");
+    await p.waitForSelector("[data-umbau]"); await bild("sets"); await p.click('[data-umbau="40777-1"]'); assert.equal(await p.locator(".hefte a").count(), 2); await bild("umbau"); await p.click("[data-zu]");
     // Teile: zerlegt ist frei, aufgebaut nicht
     await p.click('[data-bereich="teile"]'); await p.waitForSelector(".teil"); await bild("teile");
     assert.equal(await frei(), 1896); assert.match(await p.textContent("#extra"), /Ohne Teileliste: Selbst eingetragen/);
@@ -29,7 +29,7 @@ server.listen(0, async () => {
     await p.click('[data-bereich="ideen"]'); await p.waitForSelector("[data-modell]"); assert.equal(await p.locator("[data-modell]").count(), 200); await bild("ideen");
     const proz = await p.evaluate(() => { const v = freieFormen(); return ideen.m.map(m => [abgleich(m, v, false), abgleich(m, v, true)]); }); assert(proz.every(([a, g]) => g.ist <= a.ist && a.ist + a.fehlt.reduce((n, f) => n + f[0], 0) === a.soll));
     await p.click("[data-modell] >> nth=3"); await bild("modell"); assert(await p.locator('.hefte a[href*="lego.com"]').count() >= 1); await p.click("[data-zu]");
-    await p.selectOption("#w-genau", "1"); await p.click('[data-idee="umbau"]'); await bild("umbauten"); assert(await p.locator(".umbauten section").count() >= 7);
+    await p.selectOption("#w-genau", "1"); await p.click('[data-idee="umbau"]'); await bild("umbauten"); assert(await p.locator(".umbauten section").count() === 6);
     await p.click("#werkzeuge [data-aufgabe]"); await bild("aufgabe"); await p.click(".b-inhalt [data-aufgabe]"); await p.click("[data-zu]");
     // Album
     await p.click('[data-bereich="album"]'); await p.waitForSelector("text=Was habt ihr zuletzt gebaut?"); await bild("album-leer");
@@ -45,7 +45,9 @@ server.listen(0, async () => {
     // Ohne Netz ist nach einem Besuch alles da
     await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await p.waitForFunction(() => navigator.serviceWorker.controller); await ctx.setOffline(true); await p.reload();
     await p.click('[data-bereich="teile"]'); await p.waitForSelector(".teil"); assert.equal(await frei(), vor - 1); await p.click('[data-bereich="ideen"]'); await p.waitForSelector("[data-modell], .umbauten");
-    await ctx.setOffline(false);
+    // Ohne Netz eingetragenes Set bekommt seine Teile, sobald wieder Netz da ist
+    await p.evaluate(() => { dazu({ nr: "40215-1", name: "Apfel", teile: 58 }); }); assert.equal(await p.evaluate(() => teileJe.has("40215-1")), false);
+    await ctx.setOffline(false); await p.waitForFunction(() => teileJe.get("40215-1")?.length > 5);
     for (const w of [820, 390]) { await p.setViewportSize({ width: w, height: 844 }); for (const x of ["teile", "ideen", "album", "sets"]) { await p.click(`[data-bereich="${x}"]`); await p.waitForTimeout(80); assert(await p.evaluate(() => document.querySelector("#rollen").scrollWidth <= document.querySelector("#rollen").clientWidth + 1), x + " zu breit bei " + w); await bild(x + "-" + w); } }
     assert.deepEqual(fehler, []); console.log("Teile grün"); await b.close(); server.close();
   } catch (e) { console.error(String(e.stack || e).slice(0, 900)); process.exit(1); }

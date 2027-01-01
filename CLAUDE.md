@@ -16,7 +16,7 @@ Die App teilt als Textdatei (AirDrop, auf dem iPad gibt es kein Claude) oder kop
 `python3 werkzeug/links.py block.txt`. Das holt deutsche Namen und PDF-Adressen von lego.com (muss in der Umgebung erlaubt sein).
 Fehlt das Heft auf der Lego-Seite, fragt es Brickset nach der Adresse auf dem Lego-Server (so bei 40777 und 30692).
 Alte Sets (so 6545 von 1996) hat oft nur `https://lego.brickinstructions.com/lego_instructions/set/NUMMER/x` als einzelne Seitenbilder unter `/instructions/06000/6545/001.jpg`. Daraus eine PDF `6545_Name.pdf` bauen und alle Bauschritte prüfen. Dem Nutzer sagen, dass es ein Scan von einer Fanseite ist. Worldbricks, Manuall und Brick Owl sperren automatische Zugriffe, dort nur den Link nennen.
-Danach `python3 werkzeug/umbauten.py block.txt`: sucht Umbauten von Fans und trägt Titel und Link in `umbauten.json` ein. Neue Titel von Hand ins Deutsche übertragen. Nie Bilder der Umbauten übernehmen, die gehören den Erbauern.
+Danach `python3 werkzeug/umbauten.py block.txt`: listet Umbauten von Fans auf. Der Nutzer will nur kostenlose Anleitungen: jeden Fund mit der Websuche prüfen (auch nach weiteren suchen, MyBricks kennt nicht alle) und nur mit Beleg von Hand in `umbauten.json` eintragen, mit deutschem Titel. Unklares weglassen. Bekannt kostenpflichtig: vieles von Keep On Bricking. Nie Bilder der Umbauten übernehmen, die gehören den Erbauern.
 Nummern ohne Treffer dem Nutzer nennen, nichts raten.
 Danach die PDFs laden und dem Nutzer im Chat schicken. Dateinamen: Setnummer, Unterstrich, Name bei Lego, also `60461_6557549.pdf`. So erkennt die App das Set auch ohne Update. Ab zwei PDFs immer als ein ZIP.
 

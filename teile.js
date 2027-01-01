@@ -37,7 +37,9 @@ function teileLaden() {
     try {
       if (!arten.length) { const f = await json("teile/farben.json"); farben = f.farben; arten = f.arten; }
       let fehler = 0;
-      for (const s of [...daten.sets]) await teileHolen(s.nr).catch(() => { fehler++; });
+      // Auch Sets mitnehmen, die erst während des Ladens dazukommen
+      const dran = new Set();
+      for (let s; (s = daten.sets.find(x => !teileJe.has(x.nr) && !dran.has(x.nr)));) { dran.add(s.nr); await teileHolen(s.nr).catch(() => { fehler++; }); }
       teileStand = fehler ? "luecken" : "da";
     } catch { teileStand = "fehler"; }
     teileLauf = null;
@@ -183,8 +185,8 @@ function ideenZeichnen() {
   setze($("werkzeuge"), `${istUm ? "" : `<select id="w-genau" aria-label="Farbe beachten"><option value="">Farbe egal</option><option value="1" ${wahl.genau ? "selected" : ""}>Farbe muss passen</option></select>`}<button class="knopf haupt" data-aufgabe>Bauaufgabe</button>`);
   if (istUm) {
     $("titel").textContent = "Umbauten eurer Sets";
-    return setze($("extra"), `<p class="klein hinweiszeile">Fans haben diese Modelle nur aus den Teilen des jeweiligen Sets gebaut. Die Anleitungen liegen im Internet, manche können etwas kosten.</p>`
-      + (um.length ? `<div class="umbauten">${um.map(s => `<section class="block">${umbauKopf(s)}${umbauListe(s)}</section>`).join("")}</div>` : `<div class="leer"><h3>Noch keine Umbauten</h3><p>Zu euren Sets sind noch keine eingetragen. Claude sucht sie mit, wenn du Nummern teilst.</p></div>`));
+    return setze($("extra"), `<p class="klein hinweiszeile">Fans haben diese Modelle nur aus den Teilen des jeweiligen Sets gebaut. Die Anleitungen sind kostenlos und liegen im Internet.</p>`
+      + (um.length ? `<div class="umbauten">${um.map(s => `<section class="block">${umbauKopf(s)}${umbauListe(s)}</section>`).join("")}</div>` : `<div class="leer"><h3>Noch keine Umbauten</h3><p>Zu euren Sets sind noch keine eingetragen. Claude sucht kostenlose mit, wenn du Nummern teilst.</p></div>`));
   }
   const sicht = alle.filter(x => stufe[wahl.ideen](x) && inGruppe(x)).sort((a, b) => b.a.prozent - a.a.prozent || a.a.fehlt.length - b.a.fehlt.length || a.a.soll - b.a.soll);
   $("titel").textContent = wahl.gruppe < 0 ? "Kleine Modelle" : ideen.gruppen[wahl.gruppe];
@@ -196,7 +198,7 @@ const umbauKopf = s => `<div class="umkopf">${s.bild ? `<img src="${esc(bildUrl(
 const umbauListe = s => `<div class="hefte">${umbauten[basis(s.nr)].map(u => `<a href="${esc(sicherLink(u.u))}" target="_blank" rel="noopener noreferrer"><span class="utitel">${esc(u.t)}</span><span>von ${esc(u.v)}</span></a>`).join("")}</div>`;
 function umbauBlatt(nr) {
   const s = daten.sets.find(x => x.nr === nr);
-  blattAuf("Was noch daraus wird", umbauKopf(s) + umbauListe(s) + `<p class="klein">Gebaut nur aus den Teilen dieses Sets. Die Anleitungen liegen im Internet, manche können etwas kosten.</p>`);
+  blattAuf("Was noch daraus wird", umbauKopf(s) + umbauListe(s) + `<p class="klein">Gebaut nur aus den Teilen dieses Sets. Die Anleitungen sind kostenlos und liegen im Internet.</p>`);
 }
 function modellBlatt(nr) {
   const m = ideen.m.find(x => x.nr === nr), v = freieFormen(), a = abgleich(m, v, wahl.genau), b = wahl.genau ? null : abgleich(m, v, true);

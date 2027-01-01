@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Sucht zu Setnummern Umbauten von Fans und trägt sie in umbauten.json ein. Gespeichert werden nur Titel, Erbauer und Link, keine Bilder.
+"""Listet Umbauten von Fans zu Setnummern auf, die noch nicht in umbauten.json stehen. Trägt nichts selbst ein.
 
 Aufruf: python3 werkzeug/umbauten.py 40777 60486     oder  block.txt (Export aus der App)
-Quelle ist MyBricks, die Anleitungen liegen bei Rebrickable. Vorhandene Titel bleiben stehen, neue danach ins Deutsche übertragen.
+Quelle ist MyBricks, die Anleitungen liegen bei Rebrickable. MyBricks nennt keinen Preis, und Rebrickable sperrt automatische Zugriffe.
+Deshalb jeden Fund einzeln mit der Websuche prüfen ("MOC-123456 free building instructions") und nur eintragen, was belegt kostenlos ist.
+Eintrag: {"t": deutscher Titel, "u": Link, "v": Erbauer}. Keine Bilder.
 """
 import json, pathlib, re, sys, time, urllib.error, urllib.parse, urllib.request
 import links
@@ -23,10 +25,6 @@ for voll in dict.fromkeys(links.nummern(sys.argv[1:])):
             continue
         von, titel = (urllib.parse.unquote(x) for x in u.rstrip("/").split("/")[-2:])
         titel = re.sub(rf"^{nr}-|-{nr}$", "", titel).replace("-", " ").capitalize()
-        da.append({"t": titel, "v": von, "u": u})
-        print(nr, "neu:", titel, "von", von)
-    if da:
-        daten[nr] = da
-    print(nr, len(da), "Umbauten")
+        print(nr, "prüfen:", titel, "von", von, u)
+    print(nr, len(da), "eingetragen")
     time.sleep(.4)
-ZIEL.write_text(json.dumps(daten, ensure_ascii=False, indent=1, sort_keys=True) + "\n", "utf-8")
