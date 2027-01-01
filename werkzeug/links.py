@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Holt zu Setnummern den deutschen Namen und die PDF-Adressen von lego.com und trägt sie in links.json ein.
 
-Aufruf: python3 werkzeug/links.py block.txt      (Export aus der App, beginnt mit KISTE-NUMMERN v1)
+Aufruf: python3 werkzeug/links.py block.txt      (Export aus der App, Nummern nach KISTE-NUMMERN v1)
         python3 werkzeug/links.py 10497 75192    (einzelne Nummern)
 Es werden nur Adressen gespeichert, nie die PDFs selbst.
 Vorhandene Einträge bleiben stehen, wenn Lego zu einer Nummer nichts mehr liefert.
@@ -15,7 +15,7 @@ SEITE = "https://www.lego.com/de-de/service/building-instructions/"
 
 def nummern(args):
     if len(args) == 1 and pathlib.Path(args[0]).is_file():
-        zeilen = pathlib.Path(args[0]).read_text(encoding="utf-8").splitlines()
+        zeilen = pathlib.Path(args[0]).read_text(encoding="utf-8").split("KISTE-NUMMERN v1")[-1].splitlines()  # davor steht der Auftrag an Claude
         return [z.split()[0] for z in zeilen if re.match(r"^\d[\w]*(-\d+)?(\s|$)", z)]
     return args
 

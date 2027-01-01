@@ -39,15 +39,19 @@ const URL_ = "http://localhost:8765/", ordner = process.argv[2];
   await p.fill("#suche", "bagger"); assert.equal(await p.locator(".karte").count(), 1); await p.click("#suche-leer");
   // Export, Sicherung, Einlesen
   await p.click("#sichern-auf"); await bild("sichern");
-  await p.click("#s-nummern"); await p.waitForTimeout(200); assert.match(await p.evaluate(() => navigator.clipboard.readText()), /^KISTE-NUMMERN v1\n10497-1 Galaxy Explorer/);
+  await p.click("#s-nummern"); await p.waitForTimeout(200); assert.match(await p.evaluate(() => navigator.clipboard.readText()), /^Ich habe eine App[^]*\nKISTE-NUMMERN v1\n10497-1 Galaxy Explorer/);
+  // Setnummer vor dem Dateinamen ist dasselbe Heft, andere Namen bleiben unverändert
+  assert.deepEqual(await p.evaluate(() => ["10497_6424845.pdf", "6424845 (1).pdf", "10497_10497_DE_BI_Build_Translate.pdf", "10497_DE_BI_Build_Translate.pdf", "60461_6557549.pdf"].map(kern)), ["6424845", "6424845", "10497debibuildtranslate", "10497debibuildtranslate", "6557549"]);
+  assert.equal(await p.evaluate(() => setZuDatei("10497_1234567.pdf")?.nr), "10497-1");
   // Kopiert wird nur, was noch kein Heft auf dem iPad hat
   const kopie = async nrn => { await p.click("[data-zu]"); await p.evaluate(n => { hefte = (n || daten.sets.map(s => s.nr)).map((nr, i) => ({ id: "t" + i, nr, groesse: 1, datei: "x.pdf" })); zeichnen(); }, nrn); await p.click("#sichern-auf"); };
   await kopie(["10497-1"]); await bild("nummern"); await p.click("#s-nummern"); await p.waitForTimeout(200);
-  const block = (await p.evaluate(() => navigator.clipboard.readText())).split("\n"); assert.equal(block.length, (await stand()).sets.length); assert(!block.some(z => z.startsWith("10497-1")));
+  const ganz = await p.evaluate(() => navigator.clipboard.readText()), block = ganz.split("KISTE-NUMMERN v1\n")[1].split("\n"); assert.equal(block.length, (await stand()).sets.length - 1); assert(!block.some(z => z.startsWith("10497-1")));
+  require("fs").writeFileSync(require("os").tmpdir() + "/kiste-auftrag.txt", ganz);
   // Teilen: dieselben Nummern als Textdatei, Abbrechen bleibt still, ohne Teilen-Menü kommt ein Download
   await p.evaluate(() => { window.geteilt = []; window.mm = window.matchMedia; window.matchMedia = q => q.includes("coarse") ? { matches: true } : mm.call(window, q); navigator.canShare = () => true; navigator.share = async d => { geteilt.push([d.files[0].name, d.files[0].type, await d.files[0].text()]); }; });
   await p.click("#s-teilen"); await p.waitForFunction(() => geteilt.length === 1); const [dn, dt, di] = await p.evaluate(() => geteilt[0]);
-  assert.match(dn, /^kiste-nummern-\d{4}-\d\d-\d\d\.txt$/); assert.equal(dt, "text/plain"); assert.equal(di.trim(), block.join("\n"));
+  assert.match(dn, /^kiste-nummern-\d{4}-\d\d-\d\d\.txt$/); assert.equal(dt, "text/plain"); assert.equal(di.trim(), ganz);
   await p.click("#s-aus"); await p.waitForFunction(() => geteilt.length === 2); assert.match(await p.evaluate(() => geteilt[1][0]), /\.json$/);
   await p.evaluate(() => { navigator.share = async () => { throw new DOMException("x", "AbortError"); }; }); await p.click("#s-teilen");
   await p.evaluate(() => { navigator.canShare = undefined; });

@@ -3,7 +3,7 @@
    Die eigene Liste liegt nur auf dem Gerät (localStorage, Schlüssel kiste_v1).
    Eingelesene Anleitungen liegen ebenfalls nur auf dem Gerät (IndexedDB, kiste-pdf).
    sets.json  = Setliste von Rebrickable, links.json = von Hand geholte PDF-Adressen bei Lego. */
-const APP_VERSION = "1.2.3";
+const APP_VERSION = "1.3.0";
 const SCHLUESSEL = "kiste_v1";
 const BILDER = "kiste-bilder";
 const $ = id => document.getElementById(id);
@@ -11,6 +11,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const falten = s => String(s).toLowerCase().replace(/ß/g, "ss").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const zahl = n => Number(n).toLocaleString("de-DE");
 const kurz = nr => nr.replace(/-1$/, "");
+const REPO = "smt-esz/legosets";
 const basis = nr => nr.replace(/-\d+$/, "");
 
 /* ---------- Daten ---------- */
@@ -96,8 +97,8 @@ const hefteLaden = async () => { hefte = await tx("readonly", h => h.getAll()); 
 const heftWeg = id => tx("readwrite", (h, f) => { h.delete(id); f.delete(id); });
 const mb = b => b >= 1e9 ? (b / 1e9).toLocaleString("de-DE", { maximumFractionDigits: 1 }) + " GB" : Math.max(1, Math.round(b / 1e6)) + " MB";
 const dateiname = u => { const n = u.split("/").pop(); try { return decodeURIComponent(n); } catch { return n; } };
-/* "6424845 (1).pdf" und "6424845 2.pdf" sind dasselbe Heft wie "6424845.pdf" */
-const kern = n => n.toLowerCase().replace(/\.pdf$/, "").replace(/(\s*\(\d+\)|\s+\d)$/, "").replace(/[^a-z0-9]+/g, "");
+/* "6424845 (1).pdf" und "6424845 2.pdf" und "10497_6424845.pdf" (Setnummer davor) sind dasselbe Heft wie "6424845.pdf" */
+const kern = n => n.toLowerCase().replace(/\.pdf$/, "").replace(/^(\d{3,7})_(?=\d{7}(?!\d)|\1_)/, "").replace(/(\s*\(\d+\)|\s+\d)$/, "").replace(/[^a-z0-9]+/g, "");
 
 /* Alle Hefte eines Sets: bekannte Adressen und gespeicherte Dateien zusammengeführt */
 function hefteVon(s) {
@@ -439,7 +440,7 @@ function sichernBlatt() {
       <div class="reihe"><button class="knopf haupt" id="s-aus">Sicherung speichern</button><button class="knopf" id="s-ein">Sicherung einlesen</button></div></div>
     <div class="block"><h3>Anleitungen auf dem iPad</h3><p class="klein">${hefte.length ? `${hefte.length} ${hefte.length === 1 ? "Heft" : "Hefte"}, ${mb(hefte.reduce((n, h) => n + h.groesse, 0))}. ` : ""}Du kannst mehrere PDFs auf einmal auswählen. Kennt die App die Datei, sortiert sie sie selbst zum Set. In der Sicherung sind die PDFs nicht drin, lass sie deshalb auch in „Dateien“ liegen.</p>
       <div class="reihe"><button class="knopf" data-pdf="">PDFs einlesen</button></div></div>
-    <div class="block"><h3>Nummern für Claude</h3><p class="klein">${ohne ? `${ohne === 1 ? "1 Set hat" : `${ohne} Sets haben`} noch keine Anleitung auf dem iPad. Nur ${ohne === 1 ? "diese Nummer geht" : "diese Nummern gehen"} raus. Mit „Teilen“ schickst du sie als Textdatei per AirDrop auf ein anderes Gerät und gibst sie dort Claude.` : daten.sets.length ? "Alle Sets haben ihre Anleitung, es gibt nichts zu teilen." : "Sobald Sets ohne Anleitung in der Kiste sind, kannst du hier ihre Nummern teilen."}</p>
+    <div class="block"><h3>Nummern für Claude</h3><p class="klein">${ohne ? `${ohne === 1 ? "1 Set hat" : `${ohne} Sets haben`} noch keine Anleitung auf dem iPad. Nur ${ohne === 1 ? "diese Nummer geht" : "diese Nummern gehen"} raus. Mit „Teilen“ schickst du sie als Textdatei per AirDrop auf ein anderes Gerät und gibst sie dort Claude. Ein Auftrag steht schon dabei: Claude sucht die Anleitungen und führt dich Schritt für Schritt, bis sie auf dem iPad sind.` : daten.sets.length ? "Alle Sets haben ihre Anleitung, es gibt nichts zu teilen." : "Sobald Sets ohne Anleitung in der Kiste sind, kannst du hier ihre Nummern teilen."}</p>
       <div class="reihe"><button class="knopf" id="s-teilen" ${ohne ? "" : "disabled"}>Nummern teilen</button><button class="knopf" id="s-nummern" ${ohne ? "" : "disabled"}>Nummern kopieren</button></div></div>
     <div class="block"><h3>App</h3><p class="klein">Version ${APP_VERSION}. <span id="offline-stand">Wird geprüft …</span></p>
       <div class="reihe"><button class="knopf" id="s-version">Nach neuer Version suchen</button></div></div>
@@ -498,7 +499,28 @@ $("datei").onchange = async e => {
 $("pdf").onchange = e => { const f = [...e.target.files]; e.target.value = ""; einlesen(f, pdfZiel); };
 /* Dieselbe Regel wie der Filter „Ohne Anleitung“ */
 const ohneHeft = () => daten.sets.filter(ZUSTAND.ohne[1]);
-const nummernText = offen => "KISTE-NUMMERN v1\n" + offen.map(s => `${s.nr} ${s.name}`).join("\n");
+/* Auftrag für Claude. Muss auch in einem neuen Chat ohne Vorgeschichte verständlich sein.
+   Die Setnummern stehen am Ende unter KISTE-NUMMERN, daran liest werkzeug/links.py sie aus. */
+const nummernText = offen => `Ich habe eine App für unsere Lego-Sets, die Kiste. Sie läuft auf meinem iPad, dort gibt es kein Claude. ${offen.length === 1 ? "Zu dem Set unten fehlt" : "Zu den Sets unten fehlen"} mir noch die Bauanleitungen.
+
+Bitte mach das:
+- Such zu jeder Nummer die offizielle Anleitung bei Lego: https://www.lego.com/de-de/service/building-instructions/SETNUMMER
+- Steht dort keine PDF, schau bei Brickset im Reiter „Instructions“, dort stehen oft die Adressen auf dem Lego-Server: https://brickset.com/sets/SETNUMMER-1
+- Nimm alle Hefte, die zum Set gehören, in der Fassung für Europa (V29), nicht dasselbe Heft doppelt.
+- Gib mir die PDFs hier als Datei, ab zwei Stück als ein ZIP. Kannst du nichts herunterladen, gib mir die direkten Links.
+- Benenn jede PDF so: Setnummer, Unterstrich, Dateiname von Lego. Beispiel: 60461_6557549.pdf. Daran erkennt die App das Set.
+- Findest du etwas nicht oder passt ein Name nicht zur Nummer, sag es mir und rate nicht.
+- Hast du Zugriff auf das Repository ${REPO}, lies dort zuerst die CLAUDE.md und trag die Adressen ein. Die PDFs kommen nie ins Repository.
+
+Führ mich danach Schritt für Schritt durch, bis die Anleitungen auf dem iPad sind. Immer nur ein Schritt, dann warte auf meine Antwort:
+- Datei auf diesem Gerät sichern und per AirDrop ans iPad schicken, dort in „Dateien“ ablegen.
+- Ist es ein ZIP, in „Dateien“ einmal antippen, dann entsteht ein Ordner mit den PDFs.
+- Kiste über das Symbol auf dem Home-Bildschirm öffnen, nicht in Safari.
+- „Sichern und Export“, „PDFs einlesen“, alle PDFs auswählen und öffnen. Die App offen lassen, bis sie fertig ist.
+- Nachsehen, ob die Sets jetzt ein gelbes Buchsymbol haben und unter „Ohne Anleitung“ nichts mehr davon steht.
+
+KISTE-NUMMERN v1
+${offen.map(s => `${s.nr} ${s.name}`).join("\n")}`;
 async function nummernTeilen() {
   const offen = ohneHeft();
   if (!offen.length) return melden("Alle Sets haben ihre Anleitung.");
