@@ -15,6 +15,7 @@ Hauptgerät ist ein iPad im Querformat. Ausgeliefert über GitHub Pages von `mai
 Die App teilt als Textdatei (AirDrop, auf dem iPad gibt es kein Claude) oder kopiert einen Text: oben der Auftrag an Claude samt Anleitung fürs iPad (`nummernText` in `app.js`), nach der Zeile `KISTE-NUMMERN v1` die Sets. Darin stehen nur Sets, zu denen auf dem iPad noch kein Heft liegt, auch wenn `links.json` schon eine Adresse hat. In eine Datei außerhalb des Repos legen, dann
 `python3 werkzeug/links.py block.txt`. Das holt deutsche Namen und PDF-Adressen von lego.com (muss in der Umgebung erlaubt sein).
 Fehlt das Heft auf der Lego-Seite, fragt es Brickset nach der Adresse auf dem Lego-Server (so bei 40777 und 30692).
+Alte Sets (so 6545 von 1996) hat oft nur `https://lego.brickinstructions.com/lego_instructions/set/NUMMER/x` als einzelne Seitenbilder unter `/instructions/06000/6545/001.jpg`. Daraus eine PDF `6545_Name.pdf` bauen und alle Bauschritte prüfen. Dem Nutzer sagen, dass es ein Scan von einer Fanseite ist. Worldbricks, Manuall und Brick Owl sperren automatische Zugriffe, dort nur den Link nennen.
 Nummern ohne Treffer dem Nutzer nennen, nichts raten.
 Danach die PDFs laden und dem Nutzer im Chat schicken. Dateinamen: Setnummer, Unterstrich, Name bei Lego, also `60461_6557549.pdf`. So erkennt die App das Set auch ohne Update. Ab zwei PDFs immer als ein ZIP.
 
