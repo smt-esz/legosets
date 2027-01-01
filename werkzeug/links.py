@@ -20,25 +20,33 @@ def nummern(args):
     return args
 
 
+def sauber(text):
+    text = re.sub(r"\s*\(\d+/\d+\)$", "", html.unescape(text)).replace("LEGO®", "LEGO")
+    return re.sub(r"^LEGO\s+|[®™]", "", text).strip()
+
+
 def hole(nr):
     req = urllib.request.Request(SEITE + nr, headers={"User-Agent": "Mozilla/5.0", "Accept-Language": "de"})
     with urllib.request.urlopen(req, timeout=40) as r:
         seite = r.read().decode("utf-8", "replace")
     liste = re.search(r'data-test="building-instructions-list".*?</ul>', seite, re.S)
+    # Manche Sets haben eine Seite mit Namen, aber keine Anleitung. Der deutsche Name ist trotzdem brauchbar.
+    titel = re.search(r'"CS_BuildingInstructionData","name":("(?:[^"\\]|\\.)*")', seite)
+    name = sauber(json.loads(titel[1])) if titel else ""
+    pdfs = []
     if not liste:
-        return None
-    pdfs, name = [], ""
+        return {"name": name, "pdf": []} if name else None
     for karte in re.split(r'data-test="bi-card"', liste[0])[1:]:
         url = re.search(r'href="(https://[^"]+\.pdf)"', karte)
         titel = re.search(r"<h3[^>]*>(.*?)</h3>", karte, re.S)
         if not url or url[1] in [p["u"] for p in pdfs]:
             continue
         text = html.unescape(re.sub(r"<[^>]+>", "", titel[1])).strip() if titel else ""
-        name = name or re.sub(r"^LEGO\s+|[®™]", "", re.sub(r"\s*\(\d+/\d+\)$", "", text).replace("LEGO®", "LEGO")).strip()
+        name = name or sauber(text)
         # Lego markiert Zusatzhefte (Übersetzung, Begleitheft) in den Seitendaten
         zusatz = re.search(r'"isAdditionalInfoBooklet":(true|false)(?:(?!isAdditionalInfoBooklet).)*?' + re.escape(url[1]), seite, re.S)
         pdfs.append({"u": html.unescape(url[1]), "z": bool(zusatz and zusatz[1] == "true")})
-    return {"name": name, "pdf": pdfs} if pdfs else None
+    return {"name": name, "pdf": pdfs} if name or pdfs else None
 
 
 def main():
@@ -52,6 +60,10 @@ def main():
             print(nr, "Fehler:", e)
             ohne.append(nr)
             continue
+        if treffer and not treffer["pdf"]:
+            ohne.append(nr)
+            if daten.get(nr, {}).get("pdf"):
+                continue
         if treffer:
             daten[nr] = treffer
             print(nr, treffer["name"], "|", len(treffer["pdf"]), "PDF")

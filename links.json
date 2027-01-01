@@ -29,6 +29,19 @@
    }
   ]
  },
+ "11201": {
+  "name": "Bluey und Chloe auf dem Spielplatz",
+  "pdf": [
+   {
+    "u": "https://assets.prod.dbix.i.lego.com/pdf/11201/6580242.pdf",
+    "z": false
+   },
+   {
+    "u": "https://assets.prod.dbix.i.lego.com/pdf/11201/6580243.pdf",
+    "z": false
+   }
+  ]
+ },
  "21309": {
   "name": "NASA Apollo Saturn V",
   "pdf": [
@@ -41,6 +54,10 @@
     "z": true
    }
   ]
+ },
+ "30692": {
+  "name": "Der Weihnachtsmann im Schornstein",
+  "pdf": []
  },
  "31058": {
   "name": "Dinosaurier",
@@ -63,6 +80,19 @@
    }
   ]
  },
+ "40777": {
+  "name": "Festtagsserie: Lebkuchenlok",
+  "pdf": []
+ },
+ "40812": {
+  "name": "Deko-Schneemänner",
+  "pdf": [
+   {
+    "u": "https://assets.prod.dbix.i.lego.com/pdf/40812/6603673.pdf",
+    "z": false
+   }
+  ]
+ },
  "42100": {
   "name": "Liebherr Bagger R 9800",
   "pdf": [
@@ -72,6 +102,68 @@
    },
    {
     "u": "https://assets.prod.dbix.i.lego.com/pdf/42100/6324712.pdf",
+    "z": false
+   }
+  ]
+ },
+ "42659": {
+  "name": "Abenteuertrip mit Freunden",
+  "pdf": [
+   {
+    "u": "https://assets.prod.dbix.i.lego.com/pdf/42659/6580123.pdf",
+    "z": false
+   }
+  ]
+ },
+ "60401": {
+  "name": "Straßenwalze",
+  "pdf": [
+   {
+    "u": "https://assets.prod.dbix.i.lego.com/pdf/60401/6490960.pdf",
+    "z": false
+   }
+  ]
+ },
+ "60450": {
+  "name": "Radlader",
+  "pdf": [
+   {
+    "u": "https://assets.prod.dbix.i.lego.com/pdf/60450/6547775.pdf",
+    "z": false
+   }
+  ]
+ },
+ "60461": {
+  "name": "Traktor mit Anhänger",
+  "pdf": [
+   {
+    "u": "https://assets.prod.dbix.i.lego.com/pdf/60461/6557549.pdf",
+    "z": false
+   },
+   {
+    "u": "https://assets.prod.dbix.i.lego.com/pdf/60461/6557550.pdf",
+    "z": false
+   }
+  ]
+ },
+ "60486": {
+  "name": "Elektro-Supersportwagen",
+  "pdf": [
+   {
+    "u": "https://assets.prod.dbix.i.lego.com/pdf/60486/6617227.pdf",
+    "z": false
+   }
+  ]
+ },
+ "60491": {
+  "name": "Motorradtransporter",
+  "pdf": [
+   {
+    "u": "https://assets.prod.dbix.i.lego.com/pdf/60491/6617232.pdf",
+    "z": false
+   },
+   {
+    "u": "https://assets.prod.dbix.i.lego.com/pdf/60491/6617233.pdf",
     "z": false
    }
   ]

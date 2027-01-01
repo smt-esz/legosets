@@ -3,7 +3,7 @@
    Die eigene Liste liegt nur auf dem Gerät (localStorage, Schlüssel kiste_v1).
    Eingelesene Anleitungen liegen ebenfalls nur auf dem Gerät (IndexedDB, kiste-pdf).
    sets.json  = Setliste von Rebrickable, links.json = von Hand geholte PDF-Adressen bei Lego. */
-const APP_VERSION = "1.1.0";
+const APP_VERSION = "1.1.1";
 const SCHLUESSEL = "kiste_v1";
 const BILDER = "kiste-bilder";
 const $ = id => document.getElementById(id);
@@ -394,7 +394,7 @@ function bearbeiten(nr) {
 
 /* ---------- Sichern und Export ---------- */
 function sichernBlatt() {
-  const ohne = daten.sets.filter(s => !links[basis(s.nr)]).length;
+  const ohne = daten.sets.filter(s => !links[basis(s.nr)]?.pdf.length).length;
   blattAuf("Sichern und Export", `
     <div class="block"><h3>Sicherung</h3><p class="klein">Eine Datei mit allen Sets, Zuständen und Notizen. Am besten in „Dateien“ auf iCloud Drive ablegen, dann übersteht sie auch ein neues iPad.</p>
       <div class="reihe"><button class="knopf haupt" id="s-aus">Sicherung speichern</button><button class="knopf" id="s-ein">Sicherung einlesen</button></div></div>
