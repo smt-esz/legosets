@@ -34,7 +34,7 @@ const server = http.createServer((q, r) => setTimeout(() => {
   for (const s of ["html", "body"]) assert.equal(await p.evaluate(s => getComputedStyle(document.querySelector(s)).backgroundColor, s), "rgb(247, 198, 47)");
   // Ohne Netz ganz neu starten
   await ctx.setOffline(true); await auf(); await p.click("#sichern-auf"); await p.waitForSelector("text=Läuft auch ohne Internet."); await p.click("#s-version"); await p.waitForSelector("text=Kein Internet"); await p.click("[data-zu]");
-  await p.click('[data-nr="60450-1"] > a'); await p.click(".hefte a >> nth=0"); await p.waitForSelector("text=Ohne Netz gehen nur"); await ctx.setOffline(false);
+  await p.click('[data-nr="60450-1"] > a'); await p.click(".hefte a >> nth=0"); await p.waitForSelector("text=Das geht nur mit Internet"); await ctx.setOffline(false);
   // GitHub hat schon die neue sw.js, aber noch die alte app.js: nichts übernehmen
   const appNeu = d => Buffer.from(d.toString().replace(`VERSION = "${jetzt}"`, 'VERSION = "9.9.9"'));
   const summe = crypto.createHash("sha256").update(appNeu(fs.readFileSync(W + "/app.js"))).digest("hex").slice(0, 16);

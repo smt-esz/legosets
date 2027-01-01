@@ -3,7 +3,7 @@
    Die eigene Liste liegt nur auf dem Gerät (localStorage, Schlüssel kiste_v1).
    Eingelesene Anleitungen liegen ebenfalls nur auf dem Gerät (IndexedDB, kiste-pdf).
    sets.json  = Setliste von Rebrickable, links.json = von Hand geholte PDF-Adressen bei Lego. */
-const APP_VERSION = "1.3.1";
+const APP_VERSION = "1.4.0";
 const SCHLUESSEL = "kiste_v1";
 const BILDER = "kiste-bilder";
 const $ = id => document.getElementById(id);
@@ -17,21 +17,34 @@ const basis = nr => nr.replace(/-\d+$/, "");
 /* ---------- Daten ---------- */
 /* Kurzfassung für den Start: Namen und Anleitungs-Zeichen der eigenen Sets, damit beim Öffnen sofort alles richtig dasteht
    und nichts nachspringt, wenn links.json und die Datenbank ein paar Millisekunden später antworten. */
-let daten = { v: 1, sets: [], gesichert: null, offen: 0 };
-let liste = null, links = {}, hefte = [];
+let daten = { v: 1, sets: [], weg: {}, gesichert: null, offen: 0 };
+let liste = null, links = {}, hefte = [], umbauten = {};
 function startLaden() {
-  try { const s = JSON.parse(localStorage.getItem("kiste_start")); if (s) { links = s.links || {}; hefte = s.hefte || []; } } catch { /* dann eben ohne */ }
+  try { const s = JSON.parse(localStorage.getItem("kiste_start")); if (s) { links = s.links || {}; hefte = s.hefte || []; umbauten = s.umbauten || {}; } } catch { /* dann eben ohne */ }
 }
 function startMerken() {
-  const l = {};
-  for (const s of daten.sets) { const b = basis(s.nr); if (links[b]) l[b] = links[b]; }
-  const neu = JSON.stringify({ links: l, hefte });
+  const l = {}, um = {};
+  for (const s of daten.sets) { const b = basis(s.nr); if (links[b]) l[b] = links[b]; if (umbauten[b]) um[b] = umbauten[b]; }
+  const neu = JSON.stringify({ links: l, hefte, umbauten: um });
   try { if (localStorage.getItem("kiste_start") !== neu) localStorage.setItem("kiste_start", neu); } catch { /* nur Komfort */ }
 }
-const ansicht = { zustand: "alle", thema: "", suche: "", sort: "neu" };
+const ansicht = { bereich: "sets", zustand: "alle", thema: "", suche: "", sort: "neu", jahr: 0 };
+/* Teile, Ideen und Album tragen hier ein, wie sie sich zeichnen (teile.js, album.js) */
+const bereiche = {};
+const SUCHE = { sets: "Name oder Nummer", teile: "Teil oder Farbe", ideen: "Idee suchen", album: "Foto suchen" };
+function bereichAuf(b) {
+  if (b !== ansicht.bereich) { ansicht.bereich = b; ansicht.suche = $("suche").value = ""; }
+  zeichnen(); nachOben();
+}
 
 function sicherLink(u) {
   try { const x = new URL(String(u).trim()); return x.protocol === "https:" || x.protocol === "http:" ? x.href : ""; } catch { return ""; }
+}
+/* Fehlende Teile: { "3001/5": 2 } */
+function wegPutzen(w) {
+  const aus = {};
+  if (w && typeof w === "object") for (const [k, n] of Object.entries(w).slice(0, 5000)) if (/^[\w.-]{1,40}\/-?\d{1,6}$/.test(k) && n > 0) aus[k] = Math.min(9999, Math.round(n)) || 1;
+  return aus;
 }
 /* Alles, was von außen kommt (Speicher, Sicherungsdatei), läuft hier durch. */
 function putzen(s) {
@@ -49,7 +62,7 @@ function laden() {
   if (!roh) return;
   try {
     const d = JSON.parse(roh);
-    daten = { v: 1, sets: (d.sets || []).map(putzen).filter(Boolean), gesichert: d.gesichert || null, offen: +d.offen || 0 };
+    daten = { v: 1, sets: (d.sets || []).map(putzen).filter(Boolean), weg: wegPutzen(d.weg), gesichert: d.gesichert || null, offen: +d.offen || 0 };
   } catch {
     // Kaputten Stand nicht überschreiben, sondern beiseitelegen
     localStorage.setItem(SCHLUESSEL + "_defekt", roh);
@@ -232,21 +245,31 @@ function kartenSetzen(sicht) {
   });
   if (neu.length !== feld.children.length || neu.some((k, i) => feld.children[i] !== k)) feld.replaceChildren(...neu);
 }
+function summeZeigen() {
+  const n = daten.sets.reduce((m, s) => m + s.anzahl, 0), teile = daten.sets.reduce((m, s) => m + s.teile * s.anzahl, 0);
+  $("summe").textContent = n ? `${zahl(n)} ${n === 1 ? "Set" : "Sets"}, ${zahl(teile)} Teile` : "Noch leer";
+}
 const nachOben = () => { $("rollen").scrollTop = 0; };
 function zeichnen() {
+  const b = bereiche[ansicht.bereich] ? ansicht.bereich : "sets", istSets = b === "sets";
+  for (const k of $("bereiche").children) k.setAttribute("aria-pressed", k.dataset.bereich === b);
+  $("sets-werkzeuge").hidden = $("karten").hidden = !istSets;
+  $("werkzeuge").hidden = $("extra").hidden = istSets;
+  $("suche").placeholder = SUCHE[b]; $("suche").setAttribute("aria-label", SUCHE[b]);
+  $("suche-leer").hidden = !ansicht.suche;
+  summeZeigen(); standZeigen();
+  if (!istSets) { $("leer").hidden = true; return bereiche[b](); }
+  $("t-thema").textContent = "Thema";
   const alle = daten.sets;
   const themen = [...new Set(alle.map(s => s.thema))].sort((a, b) => a.localeCompare(b, "de"));
   if (ansicht.thema && !themen.includes(ansicht.thema)) ansicht.thema = "";
   const imZustand = s => ZUSTAND[ansicht.zustand][1](s), imThema = s => !ansicht.thema || s.thema === ansicht.thema;
   const stueck = l => l.reduce((n, s) => n + s.anzahl, 0);
 
-  const n = stueck(alle), teile = alle.reduce((m, s) => m + s.teile * s.anzahl, 0);
-  $("summe").textContent = n ? `${zahl(n)} ${n === 1 ? "Set" : "Sets"}, ${zahl(teile)} Teile` : "Noch leer";
   const knopf = (art, wert, text, menge, an) => `<button data-${art}="${esc(wert)}" aria-pressed="${an}">${esc(text)}<span>${zahl(menge)}</span></button>`;
   setze($("f-zustand"), Object.entries(ZUSTAND).map(([k, [t, f]]) => knopf("zustand", k, t, stueck(alle.filter(s => f(s) && imThema(s))), ansicht.zustand === k)).join(""));
   setze($("f-thema"), themen.length > 1 ? themen.map(t => knopf("thema", t, t, stueck(alle.filter(s => s.thema === t && imZustand(s))), ansicht.thema === t)).join("") : "");
   $("t-thema").hidden = themen.length < 2;
-  $("suche-leer").hidden = !ansicht.suche;
 
   const ordnung = {
     neu: (a, b) => b.seit - a.seit, name: (a, b) => name(a).localeCompare(name(b), "de", { numeric: true }),
@@ -260,11 +283,10 @@ function zeichnen() {
   leer.hidden = sicht.length > 0;
   if (!alle.length) leer.innerHTML = `<h3>Welches Set liegt obenauf?</h3><p>Tipp die Nummer ein, die auf dem Karton oder vorn auf der Anleitung steht. Name und Bild kommen von allein.</p><button class="knopf haupt" data-neu>Erstes Set hinzufügen</button>`;
   else if (!sicht.length) leer.innerHTML = `<h3>Nichts gefunden</h3><p>Mit dieser Suche oder diesem Filter ist kein Set in der Kiste.</p><button class="knopf" data-zurueck>Alle Sets zeigen</button>`;
-  standZeigen();
   startMerken();
 }
 function karte(s) {
-  const da = hefte.some(h => h.nr === s.nr);
+  const da = hefte.some(h => h.nr === s.nr), um = umbauten[basis(s.nr)]?.length || 0;
   const info = [`<b>${esc(kurz(s.nr))}</b>`, s.jahr || "", s.teile ? zahl(s.teile) + " Teile" : ""].filter(Boolean).join(", ");
   return `<article class="karte ${s.zustand}" data-nr="${esc(s.nr)}">
     <a href="#" role="button" data-auf aria-label="Bauanleitung ${esc(name(s))} öffnen${da ? ", auf dem iPad gespeichert" : ""}">
@@ -273,6 +295,7 @@ function karte(s) {
       <p class="daten">${info}${s.anzahl > 1 ? `, ${s.anzahl} Stück` : ""}</p>
       <div class="fuss"><span class="z">${s.zustand === "aufgebaut" ? "Aufgebaut" : "Zerlegt"}</span>${s.fehlt ? `<span class="f">Teile fehlen</span>` : ""}</div>
     </a>
+    ${um ? `<button class="um" data-umbau="${esc(s.nr)}" aria-label="${um} ${um === 1 ? "Umbau" : "Umbauten"} zu ${esc(name(s))}">${um} ${um === 1 ? "Umbau" : "Umbauten"}</button>` : ""}
     <button class="mehr" data-mehr aria-label="${esc(name(s))} bearbeiten"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></button>
   </article>`;
 }
@@ -385,6 +408,7 @@ function dazu(s) {
   speichern();
   zeichnen();
   bilderHolen();
+  window.teileLaden?.();
   navigator.storage?.persist?.();
 }
 
@@ -398,6 +422,7 @@ function bearbeiten(nr) {
     <div class="feld"><span>Zustand</span><div class="wahl" id="e-zustand"><button data-z="zerlegt">Zerlegt</button><button data-z="aufgebaut">Aufgebaut</button></div>
       <label class="haken"><input type="checkbox" id="e-fehlt" ${s.fehlt ? "checked" : ""}>Es fehlen Teile</label></div>
     <div class="feld"><label for="e-notiz">Notiz</label><textarea id="e-notiz" placeholder="z. B. welche Teile fehlen">${esc(s.notiz)}</textarea></div>
+    <div class="reihe"><button class="knopf" data-teile-von="${esc(s.nr)}">Teile ansehen</button>${umbauten[basis(s.nr)]?.length ? `<button class="knopf" data-umbau="${esc(s.nr)}">Umbauten ansehen</button>` : ""}</div>
     <div class="feld"><span>Anleitung</span><div id="e-hefte" class="hefteblatt" data-hefte="${esc(s.nr)}">${hefteHtml(s)}</div></div>
     <div class="feld"><label for="e-link">Eigener Link zur Anleitung</label><input id="e-link" type="url" inputmode="url" autocapitalize="off" autocorrect="off" value="${esc(s.link)}" placeholder="https://"><p class="klein" id="e-link-info">Falls Lego nichts hat. Steht dann bei den Anleitungen ganz oben.</p></div>
     <div class="feld"><label for="e-name">Name</label><input id="e-name" value="${esc(s.eigen)}" placeholder="${esc(links[basis(s.nr)]?.name || s.name)}"></div>
@@ -438,6 +463,8 @@ function sichernBlatt() {
   blattAuf("Sichern und Export", `
     <div class="block"><h3>Sicherung</h3><p class="klein">Eine Datei mit allen Sets, Zuständen und Notizen. Am besten in „Dateien“ auf iCloud Drive ablegen, dann übersteht sie auch ein neues iPad.</p>
       <div class="reihe"><button class="knopf haupt" id="s-aus">Sicherung speichern</button><button class="knopf" id="s-ein">Sicherung einlesen</button></div></div>
+    <div class="block"><h3>Album</h3><p class="klein">Die Fotos stecken nicht in der Sicherung oben, das Album sicherst du einzeln. Zurück kommt es über „Sicherung einlesen“.</p>
+      <div class="reihe"><button class="knopf" id="s-album">Album sichern</button></div></div>
     <div class="block"><h3>Anleitungen auf dem iPad</h3><p class="klein">${hefte.length ? `${hefte.length} ${hefte.length === 1 ? "Heft" : "Hefte"}, ${mb(hefte.reduce((n, h) => n + h.groesse, 0))}. ` : ""}Du kannst mehrere PDFs auf einmal auswählen. Kennt die App die Datei, sortiert sie sie selbst zum Set. In der Sicherung sind die PDFs nicht drin, lass sie deshalb auch in „Dateien“ liegen.</p>
       <div class="reihe"><button class="knopf" data-pdf="">PDFs einlesen</button></div></div>
     <div class="block"><h3>Nummern für Claude</h3><p class="klein">${ohne ? `${ohne === 1 ? "1 Set hat" : `${ohne} Sets haben`} noch keine Anleitung auf dem iPad. Nur ${ohne === 1 ? "diese Nummer geht" : "diese Nummern gehen"} raus. Mit „Teilen“ schickst du sie als Textdatei per AirDrop auf ein anderes Gerät und gibst sie dort Claude. Ein Auftrag steht schon dabei: Claude sucht die Anleitungen und führt dich Schritt für Schritt, bis sie auf dem iPad sind.` : daten.sets.length ? "Alle Sets haben ihre Anleitung, es gibt nichts zu teilen." : "Sobald Sets ohne Anleitung in der Kiste sind, kannst du hier ihre Nummern teilen."}</p>
@@ -448,6 +475,7 @@ function sichernBlatt() {
   offlineStand();
   $("s-version").onclick = versionSuchen;
   $("s-aus").onclick = sichern;
+  $("s-album").onclick = () => albumSichern().catch(() => melden("Das Album ließ sich nicht packen."));
   $("s-ein").onclick = () => $("datei").click();
   $("s-nummern").onclick = nummern;
   $("s-teilen").onclick = nummernTeilen;
@@ -467,7 +495,7 @@ async function ausgeben(datei) {
 }
 async function sichern() {
   const d = new Date();
-  const datei = new File([JSON.stringify({ typ: "kiste-sicherung", version: 1, erstellt: d.toISOString(), sets: daten.sets }, null, 1)],
+  const datei = new File([JSON.stringify({ typ: "kiste-sicherung", version: 1, erstellt: d.toISOString(), sets: daten.sets, weg: daten.weg }, null, 1)],
     `kiste-sicherung-${tag(d)}.json`, { type: "application/json" });
   if (await ausgeben(datei) === "abgebrochen") return melden("Sicherung abgebrochen.");
   daten.gesichert = Date.now(); daten.offen = 0; speichern(false); standZeigen();
@@ -476,18 +504,21 @@ async function sichern() {
 $("datei").onchange = async e => {
   const f = e.target.files[0]; e.target.value = "";
   if (!f) return;
-  let neu;
+  let neu, neuWeg;
   try {
     const d = JSON.parse(await f.text());
+    if (d.typ === "kiste-album") return await albumEinlesen(d);
     if (d.typ !== "kiste-sicherung" || !Array.isArray(d.sets)) throw 0;
     neu = [...new Map(d.sets.map(putzen).filter(Boolean).map(s => [s.nr, s])).values()];
+    neuWeg = wegPutzen(d.weg);
   } catch { return melden("Das ist keine Sicherung aus dieser App."); }
   const uebernehmen = ersetzen => {
-    const vorher = daten.sets;
+    const vorher = daten.sets, vorherWeg = daten.weg;
     const inDatei = new Set(neu.map(s => s.nr));
     daten.sets = ersetzen ? neu : [...vorher.filter(s => !inDatei.has(s.nr)), ...neu];
-    speichern(); bilderHolen(); blatt.close(); zeichnen();
-    melden(`${neu.length} Sets eingelesen.`, "Rückgängig", () => { daten.sets = vorher; speichern(); zeichnen(); });
+    daten.weg = ersetzen ? neuWeg : { ...vorherWeg, ...neuWeg };
+    speichern(); bilderHolen(); window.teileLaden?.(); blatt.close(); zeichnen();
+    melden(`${neu.length} Sets eingelesen.`, "Rückgängig", () => { daten.sets = vorher; daten.weg = vorherWeg; speichern(); zeichnen(); });
   };
   if (!daten.sets.length) return uebernehmen(true);
   blattAuf("Sicherung einlesen", `<p>In der Datei stehen ${neu.length} Sets, in der Kiste liegen gerade ${daten.sets.length}.</p>
@@ -510,7 +541,7 @@ Bitte mach das:
 - Gib mir die PDFs hier als Datei, ab zwei Stück als ein ZIP. Kannst du nichts herunterladen, gib mir die direkten Links.
 - Benenn jede PDF so: Setnummer, Unterstrich, Dateiname von Lego. Beispiel: 60461_6557549.pdf. Daran erkennt die App das Set.
 - Findest du etwas nicht oder passt ein Name nicht zur Nummer, sag es mir und rate nicht.
-- Hast du Zugriff auf das Repository ${REPO}, lies dort zuerst die CLAUDE.md und trag die Adressen ein. Die PDFs kommen nie ins Repository.
+- Hast du Zugriff auf das Repository ${REPO}, lies dort zuerst die CLAUDE.md und trag die Adressen und Umbauten ein. Die PDFs kommen nie ins Repository.
 
 Führ mich danach Schritt für Schritt durch, bis die Anleitungen auf dem iPad sind. Immer nur ein Schritt, dann warte auf meine Antwort:
 - Datei auf diesem Gerät sichern und per AirDrop ans iPad schicken, dort in „Dateien“ ablegen.
@@ -557,7 +588,7 @@ async function bilderHolen() {
 /* ---------- Bedienung ---------- */
 document.addEventListener("click", e => {
   const t = e.target, nr = t.closest("[data-nr]")?.dataset.nr;
-  if (t.closest("a[target=_blank]") && !navigator.onLine) { e.preventDefault(); return melden("Ohne Netz gehen nur Anleitungen, die auf dem iPad gespeichert sind."); }
+  if (t.closest("a[target=_blank]") && !navigator.onLine) { e.preventDefault(); return melden("Das geht nur mit Internet."); }
   if (t.closest("[data-mehr]")) return bearbeiten(nr);
   if (t.closest("[data-auf]")) { e.preventDefault(); return antippen(nr); }
   const l = t.closest("[data-lesen]"), hw = t.closest("[data-heft-weg]"), pd = t.closest("[data-pdf]");
@@ -669,6 +700,7 @@ const gemerkt = localStorage.getItem("kiste_sort");
 if (gemerkt && [...$("sort").options].some(o => o.value === gemerkt)) $("sort").value = ansicht.sort = gemerkt;
 zeichnen();
 const nachgeladen = () => { if (!blatt.open) zeichnen(); else startMerken(); };
+fetch("umbauten.json").then(r => r.ok ? r.json() : Promise.reject(r.status)).then(d => { umbauten = d; nachgeladen(); }).catch(() => {});
 fetch("links.json").then(r => r.ok ? r.json() : Promise.reject(r.status)).then(d => { links = d; nachgeladen(); }).catch(() => {});
 hefteLaden().then(nachgeladen, () => melden("Die gespeicherten Anleitungen ließen sich nicht laden."));
 addEventListener("load", () => setTimeout(() => { bilderHolen(); if (daten.sets.length) navigator.storage?.persist?.(); }, 1500));

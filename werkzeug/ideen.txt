@@ -1,0 +1,201 @@
+# Setnummer|deutscher Name|Gruppe. PDF-Adressen holt ideen.py einmal über Brickset und merkt sie sich in ideen.json.
+4903|Löwe|Tiere
+30503|Tiere zum Selberbauen|Tiere
+40281|Surfdrache|Tiere
+40086|Osterhase|Tiere
+40434|Rentier|Tiere
+30474|Rentier, klein|Tiere
+40210|Hase|Tiere
+30029|Bär Pudsey|Tiere
+40246|Regenbogenfisch|Tiere
+30550|Osterhase, klein|Tiere
+40212|Igel|Tiere
+30583|Osterhase mit Ei|Tiere
+40332|Pinguin|Tiere
+40239|Narwal|Tiere
+40283|Schnecke|Tiere
+40130|Koala|Tiere
+40398|Osterhase 2020|Tiere
+4904|Elefant|Tiere
+40201|Hund als Amor|Tiere
+40091|Truthahn|Tiere
+40403|Einhorn|Tiere
+40396|Panda zum Valentinstag|Tiere
+30579|Küken im Ei|Tiere
+40085|Bär zum Valentinstag|Tiere
+30689|Tiere auf der Geburtstagsparty|Tiere
+40331|Wolf|Tiere
+40101|Affe|Tiere
+4905|Giraffe|Tiere
+40326|Frosch|Tiere
+40211|Biene|Tiere
+40271|Häschen|Tiere
+30571|Pelikan|Tiere
+10169|Huhn mit Küken|Tiere
+40247|Dinosaurier|Tiere
+40379|Bär|Tiere
+30021|Papagei|Tiere
+40135|Anglerfisch|Tiere
+40276|Walross|Tiere
+40245|Krake|Tiere
+7804|Grüne Eidechse|Tiere
+7270|Vogel|Tiere
+40202|Osterküken|Tiere
+30285|Tiger|Tiere
+30668|Osterhase mit bunten Eiern|Tiere
+40395|Neujahrsdrache|Tiere
+40242|Küken|Tiere
+30188|Kätzchen|Tiere
+30472|Papagei, groß|Tiere
+40214|Frosch, klein|Tiere
+40249|Bernhardiner|Tiere
+40329|Adler|Tiere
+40240|Waschbär|Tiere
+40218|Fuchs|Tiere
+40133|Känguru|Tiere
+40131|Papagei, klein|Tiere
+40279|Frosch 2018|Tiere
+40136|Hai|Tiere
+40098|Drache|Tiere
+40208|Eisbär|Tiere
+40405|Schildkröte|Tiere
+40325|Kranich|Tiere
+40241|Schnabeltier|Tiere
+40132|Wal|Tiere
+40068|Flamingo|Tiere
+40397|Koi|Tiere
+40401|Hund und Katze|Tiere
+40324|Marienkäfer|Tiere
+40278|Lamm|Tiere
+40067|Krebs|Tiere
+8303|Dämonenflitzer|Fahrzeuge
+6742|Kleiner Geländewagen|Fahrzeuge
+8192|Hellgrüner Rennwagen|Fahrzeuge
+30691|Kleiner Monstertruck|Fahrzeuge
+7241|Feuerwehrauto|Fahrzeuge
+30664|Polizeibuggy|Fahrzeuge
+7603|Kipplaster|Fahrzeuge
+6910|Kleiner Sportwagen|Fahrzeuge
+30348|Kleiner Kipper|Fahrzeuge
+40094|Schneepflug|Fahrzeuge
+31040|Wüstenrenner|Fahrzeuge
+30228|Polizeiquad|Fahrzeuge
+8122|Wüstenviper|Fahrzeuge
+6911|Kleine Feuerwehr|Fahrzeuge
+30572|Rennwagen, klein|Fahrzeuge
+30594|Monstertruck Fels|Fahrzeuge
+40252|VW Käfer, klein|Fahrzeuge
+31017|Flitzer im Abendrot|Fahrzeuge
+31041|Baufahrzeuge|Fahrzeuge
+5761|Kleiner Bagger|Fahrzeuge
+31027|Blauer Rennwagen|Fahrzeuge
+40209|Schneemobil|Fahrzeuge
+60448|Roter Sportwagen|Fahrzeuge
+60482|Feuerwehrauto zum Mitfahren|Fahrzeuge
+31014|Großer Bagger|Fahrzeuge
+8130|Geländebrecher|Fahrzeuge
+40280|Traktor|Fahrzeuge
+31100|Sportwagen|Fahrzeuge
+31000|Kleiner Flitzer|Fahrzeuge
+5763|Strandbuggy|Fahrzeuge
+31056|Grüner Straßenkreuzer|Fahrzeuge
+7630|Frontlader|Fahrzeuge
+31015|Dampflok Smaragd|Fahrzeuge
+30284|Traktor, klein|Fahrzeuge
+30361|Feuerwehrquad|Fahrzeuge
+7803|Jeep|Fahrzeuge
+7235|Polizeimotorrad|Fahrzeuge
+60055|Monstertruck|Fahrzeuge
+30575|Zug, klein|Fahrzeuge
+8150|Rennwagen ZX|Fahrzeuge
+8119|Donnerflitzer|Fahrzeuge
+8642|Monsterbrecher|Fahrzeuge
+8195|Turbo-Abschlepper|Fahrzeuge
+7246|Kleiner Radbagger|Fahrzeuge
+60487|Gelbes Taxi|Fahrzeuge
+30409|Autoscooter|Fahrzeuge
+5865|Kleiner Muldenkipper|Fahrzeuge
+30183|Kleines Auto|Fahrzeuge
+30585|Feuerwehrwagen|Fahrzeuge
+30312|Abrissbohrer|Fahrzeuge
+40250|Zug|Fahrzeuge
+40216|Schulbus|Fahrzeuge
+40277|Auto mit Zapfsäule|Fahrzeuge
+40328|Rennwagen 2019|Fahrzeuge
+40243|Rennwagen 2017|Fahrzeuge
+40327|Eiswagen|Fahrzeuge
+7610|Schnellboot|Luft und Wasser
+30184|Kleiner Hubschrauber|Luft und Wasser
+7609|Hubschrauber|Luft und Wasser
+30540|Gelber Flieger|Luft und Wasser
+31001|Kleine Himmelsflieger|Luft und Wasser
+31043|Transporter mit Hubschrauber|Luft und Wasser
+5762|Kleines Flugzeug|Luft und Wasser
+40127|Raumfähre|Luft und Wasser
+4918|Kleine Flieger|Luft und Wasser
+40129|Ufo|Luft und Wasser
+30189|Transportflugzeug|Luft und Wasser
+40097|Hubschrauber, groß|Luft und Wasser
+7873|Flugzeug|Luft und Wasser
+31003|Roter Hubschrauber|Luft und Wasser
+30693|Polizei-Jetski|Luft und Wasser
+31029|Lastenhubschrauber|Luft und Wasser
+31013|Roter Donner|Luft und Wasser
+30669|Rotes Flugzeug|Luft und Wasser
+7808|Gelbes Flugzeug|Luft und Wasser
+6741|Kleiner Düsenjet|Luft und Wasser
+5864|Kleiner Transporthubschrauber|Luft und Wasser
+30226|Polizeihubschrauber|Luft und Wasser
+30311|Sumpf-Polizeihubschrauber|Luft und Wasser
+30002|Polizeiboot|Luft und Wasser
+40102|Flugzeug, klein|Luft und Wasser
+40103|Rakete|Luft und Wasser
+40330|Ufo 2019|Luft und Wasser
+40284|Segelflieger|Luft und Wasser
+40321|Düsenjäger|Luft und Wasser
+40213|Wasserflugzeug|Luft und Wasser
+30478|Fröhlicher Weihnachtsmann|Feste
+30573|Weihnachtsmann|Feste
+30670|Schlittenfahrt des Weihnachtsmanns|Feste
+30690|Ostereier bemalen|Feste
+30286|Weihnachtsbaum|Feste
+40092|Rentier mit Schmuck|Feste
+40105|Lebkuchenhaus|Feste
+30580|Weihnachtsmann mit Sack|Feste
+40059|Schlitten vom Weihnachtsmann|Feste
+40083|Laster mit Weihnachtsbaum|Feste
+30576|Festlicher Baum|Feste
+30197|Schneemann|Feste
+40219|Weihnachtsgeschenk|Feste
+40287|Schlitten|Feste
+40217|Werwolf|Feste
+40070|Hexe|Feste
+40422|Frankenstein|Feste
+40104|Monster|Figuren und anderes
+40215|Apfel|Figuren und anderes
+40402|Kinder mit Ballon|Figuren und anderes
+40126|Alien mit Weltraumhund|Figuren und anderes
+40069|Pirat|Figuren und anderes
+40035|Schaukelpferd|Figuren und anderes
+40072|Schaukelpferd, klein|Figuren und anderes
+40134|Taucher|Figuren und anderes
+4917|Kleine Roboter|Figuren und anderes
+40248|Roboter|Figuren und anderes
+40128|Roboter, klein|Figuren und anderes
+40096|Frühlingsbaum|Figuren und anderes
+40404|Tafel zum Lehrertag|Figuren und anderes
+40399|Blumen mit Gießkanne|Figuren und anderes
+40400|Apfelbaum|Figuren und anderes
+40282|Grill|Figuren und anderes
+40095|Mini-Manager|Figuren und anderes
+10708|Ideen in Grün|Ideenhefte
+11007|Ideen mit grünen Steinen|Ideenhefte
+11006|Ideen mit blauen Steinen|Ideenhefte
+11012|Ideen mit weißen Steinen|Ideenhefte
+10709|Ideen in Orange|Ideenhefte
+11039|Lustiges Essen|Ideenhefte
+11017|Monster selber bauen|Ideenhefte
+10401|Regenbogen-Ideen|Ideenhefte
+10706|Ideen in Blau|Ideenhefte
+10707|Ideen in Rot|Ideenhefte
+11001|Steine und Ideen|Ideenhefte

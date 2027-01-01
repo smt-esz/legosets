@@ -7,7 +7,7 @@
 <meta name="description" content="Welche Sets in der Kiste liegen, mit Link zur Bauanleitung">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://cdn.rebrickable.com; connect-src 'self' https://cdn.rebrickable.com; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: https://cdn.rebrickable.com; connect-src 'self' https://cdn.rebrickable.com; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#F7C62F">
 <meta name="color-scheme" content="light">
 <meta name="format-detection" content="telephone=no">
@@ -46,6 +46,7 @@
     <h1>Kiste</h1>
     <p id="summe"></p>
   </div>
+  <nav id="bereiche" class="bereiche" aria-label="Bereiche"><button data-bereich="sets" aria-pressed="true">Sets</button><button data-bereich="teile">Teile</button><button data-bereich="ideen">Ideen</button><button data-bereich="album">Album</button></nav>
   <div class="suche">
     <input id="suche" type="text" placeholder="Name oder Nummer" aria-label="Sets suchen" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
     <button id="suche-leer" aria-label="Suche leeren" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
@@ -60,6 +61,8 @@
 <main id="rollen">
   <div class="leiste">
     <h2 id="titel"></h2>
+    <div id="werkzeuge" class="werkzeuge" hidden></div>
+    <div id="sets-werkzeuge" class="werkzeuge">
     <label class="sort">Sortieren
       <select id="sort">
         <option value="neu">Zuletzt eingetragen</option>
@@ -69,15 +72,20 @@
       </select>
     </label>
     <button id="neu" class="knopf haupt">Set hinzufügen</button>
+    </div>
   </div>
   <div id="update" class="hinweis" hidden><span>Es gibt eine neue Version der App.</span><button class="knopf" id="update-laden">Jetzt laden</button></div>
   <div id="karten" class="karten"></div>
   <div id="leer" class="leer" hidden></div>
+  <div id="extra" hidden></div>
 </main>
 <dialog id="blatt" aria-labelledby="blatt-titel"></dialog>
 <div id="meldung" role="status" hidden></div>
 <input id="pdf" type="file" accept=".pdf,application/pdf" multiple hidden>
+<input id="foto" type="file" accept="image/*" multiple hidden>
 <input id="datei" type="file" accept=".json,application/json" hidden>
 <script src="app.js"></script>
+<script src="teile.js"></script>
+<script src="album.js"></script>
 </body>
 </html>

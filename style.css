@@ -99,6 +99,62 @@ select { min-height: 46px; padding: 0 10px; border: 1.5px solid var(--linie); bo
 .leer h3 { font-size: 32px; margin-bottom: 10px; }
 .leer p { color: var(--leise); margin-bottom: 20px; font-size: 17px; }
 
+/* Bereiche */
+.bereiche { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; padding: 4px; border-radius: 14px; background: var(--kiste-tief); }
+.bereiche button { min-height: 44px; padding: 0; border: 0; border-radius: 10px; background: none; font-weight: 600; font-size: 15px; }
+.bereiche button[aria-pressed=true] { background: var(--flaeche); }
+.werkzeuge { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.werkzeuge > select { min-width: 0; max-width: 190px; }
+.hinweiszeile { padding: 0 0 12px; }
+/* Die Tippfläche ist größer als das Schild */
+.um { position: absolute; top: 0; left: 0; min-height: 48px; padding: 0 18px; border: 0; background: none; color: #fff; font-size: 14px; font-weight: 600; z-index: 1; }
+.um::before { content: ""; position: absolute; z-index: -1; inset: 8px; border-radius: 9px; background: var(--tinte); }
+
+/* Teile */
+.teile { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.teil { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 10px 12px 12px; border: 0; border-radius: var(--radius); background: var(--flaeche); text-align: left; content-visibility: auto; contain-intrinsic-size: 150px 190px; }
+.teil img, .ohnebild { align-self: center; width: 100%; height: 88px; object-fit: contain; margin-bottom: 6px; }
+.teil b { font: 700 18px var(--zahl); }
+.tname { font-size: 15px; line-height: 1.25; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.teil small { margin-top: auto; color: var(--leise); font-size: 14px; }
+.punkt { display: inline-block; width: 13px; height: 13px; margin-right: 6px; border-radius: 50%; border: 1px solid rgba(23,25,22,.35); vertical-align: -1px; }
+.teilkopf { display: flex; align-items: center; gap: 18px; padding: 14px; border-radius: var(--radius); background: var(--flaeche); }
+.teilkopf img { width: 130px; height: 130px; object-fit: contain; }
+.teilkopf p + p { margin-top: 6px; }
+.zeilen { display: grid; gap: 1px; border-radius: var(--radius); overflow: hidden; }
+.zeilen > div { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 6px 14px; background: var(--flaeche); }
+.zeilen b { min-width: 42px; font: 700 16px var(--zahl); }
+.zeilen span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.zeilen img { width: 46px; height: 46px; object-fit: contain; }
+.zeilen em { font-style: normal; font-size: 15px; color: var(--leise); }
+.zeilen em.zerlegt { color: var(--gruen); font-weight: 600; }
+
+/* Ideen */
+button.karte { padding: 0 0 14px; border-left: 0; border-right: 0; border-bottom: 0; text-align: left; }
+.iname { font-family: var(--display); font-weight: 750; font-size: 19px; line-height: 1.12; letter-spacing: -.025em; padding: 10px 14px 0; overflow-wrap: anywhere; hyphens: auto; max-width: 100%; }
+.balken { display: block; height: 8px; margin: 10px 14px 0; border-radius: 4px; background: #E4E3DB; overflow: hidden; }
+.balken i { display: block; height: 100%; border-radius: 4px; background: var(--kiste); }
+.aufgebaut .balken i { background: var(--gruen); }
+.umbauten { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; align-items: start; }
+.umbauten .hefte a, .b-inhalt .hefte a { overflow-wrap: anywhere; }
+.umbauten .hefte a { background: var(--bg); }
+.hefte a .utitel { font-weight: 600; color: var(--tinte); font-size: 16px; }
+.umkopf { display: flex; align-items: center; gap: 14px; }
+.umkopf img { width: 92px; height: 70px; object-fit: contain; }
+.umkopf p { margin-top: 5px; }
+.b-inhalt .umkopf { padding: 12px; border-radius: var(--radius); background: var(--flaeche); }
+.b-inhalt > p.aufgabe { font-family: var(--display); font-weight: 750; font-size: 32px; line-height: 1.1; letter-spacing: -.025em; color: var(--tinte); }
+.b-inhalt > p.aufgabe.zwei { font-size: 21px; color: var(--leise); }
+
+/* Album */
+.fotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 20px 16px; }
+.fotos button { display: grid; gap: 2px; padding: 0; border: 0; background: none; text-align: left; align-content: start; }
+.fotos img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius); background: #E4E3DB; margin-bottom: 6px; }
+.fotos b { overflow-wrap: anywhere; }
+.fotos small { color: var(--leise); font-size: 14px; }
+.grossbild { display: grid; place-items: center; border-radius: var(--radius); overflow: hidden; background: #E4E3DB; }
+.grossbild img { max-width: 100%; max-height: 58vh; object-fit: contain; }
+
 /* Blatt */
 dialog { width: min(720px, calc(100vw - 32px)); max-height: calc(var(--platz, 100dvh) - 32px - env(safe-area-inset-top)); padding: 0; border: 0; border-radius: 18px; background: var(--bg); color: var(--tinte); box-shadow: 0 20px 60px rgba(23,25,22,.3); overflow: auto; overscroll-behavior: contain; }
 dialog.oben, .tastatur dialog:not(.leser) { margin-top: calc(16px + env(safe-area-inset-top)); }
@@ -185,9 +241,15 @@ dialog.leser #meldung { bottom: calc(84px + env(safe-area-inset-bottom)); }
   .kopf p { display: none; }
   .leiste { flex-wrap: wrap; gap: 10px; padding-top: 14px; }
   .leiste h2 { flex: 1 0 100%; font-size: 24px; }
+  .werkzeuge { flex: 1; }
+  .werkzeuge > select { flex: 1; }
+  .fotos { grid-template-columns: 1fr 1fr; }
+  .teile { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+  .umbauten { grid-template-columns: minmax(0, 1fr); }
+  .umbauten .hefte a { flex-wrap: wrap; }
   .sort { font-size: 0; flex: 1; }
   .sort select { width: 100%; }
-  .karten { grid-template-columns: 1fr 1fr; gap: 24px 12px; }
+  .karten { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 12px; }
   .buch { position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 9px; background: var(--kiste); }
 .buch svg { width: 20px; height: 20px; stroke-width: 2; }
 .karte h3 { font-size: 16px; }
